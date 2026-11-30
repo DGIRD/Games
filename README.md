@@ -33,11 +33,13 @@ Tout est dans `pendu/dictee.json` :
   "regle": "c-ç",
   "mots": ["une école", "un garçon", "travailler"],
   "syllabes": { "aujourd'hui": "au-jour-d'hui" },
-  "phrases": [["un gar_on", "ç"]]
+  "phrases": [["un gar_on", "ç"]],
+  "cp": { "titre": "Semaine du 30 novembre · CP", "mots": ["papa", "maman", "un bébé"] }
 }
 ```
 
-- `mots` : la liste (avec l'article pour les noms). Ne garder que les mots surlignés du cahier.
+- `mots` : la liste CE2 (avec l'article pour les noms). Ne garder que les mots surlignés du cahier.
+- `cp` : la liste CP (tous les mots de la feuille). Le Pendu a deux boutons Dictée CE2 / Dictée CP ; les autres jeux de mots ont un choix « Mots du CE2 / Mots du CP ».
 - `regle` (facultatif) : la règle mise en avant dans Le Bon Choix (`a-à`, `et-est`, `son-sont`, `on-ont`, `ou-où`, `c-ç`, `é-er`).
 - `syllabes` (facultatif) : pour corriger un découpage automatique.
 - `phrases` (facultatif) : phrases en plus pour la règle de la semaine (`___` ou `_` marque le trou).

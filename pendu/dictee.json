@@ -8,5 +8,9 @@
     "français",
     "voici", "aujourd'hui", "devant", "ici", "dans", "pour"
   ],
-  "syllabes": { "aujourd'hui": "au-jour-d'hui" }
+  "syllabes": { "aujourd'hui": "au-jour-d'hui" },
+  "cp": {
+    "titre": "Semaine du 30 novembre · CP",
+    "mots": ["papa", "maman", "c'est", "Lucie", "avec", "un bébé", "le père", "la mère", "la maison", "et", "à", "au", "ou"]
+  }
 }

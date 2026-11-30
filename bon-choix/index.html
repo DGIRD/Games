@@ -144,7 +144,7 @@
       if (store.get('weekSeen', '') !== d.titre + d.regle){ rule = weekRule; store.set('weekSeen', d.titre + d.regle); store.set('rule', rule); }
     }
     renderMenu();
-  });
+  }, {raw: true});
   if (!rule) rule = 'a-à';
 
   /* ---------- partie ---------- */

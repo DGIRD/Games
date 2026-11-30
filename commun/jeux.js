@@ -88,15 +88,38 @@ const J = (() => {
   }
 
   /* ---------- mots de la semaine (même fichier que la Dictée du Pendu) ---------- */
-  function loadSemaine(cb){
+  // d = fichier complet ; la liste CE2 est à la racine, la liste CP dans d.cp
+  const NIVEAUX = {ce2: 'CE2', cp: 'CP'};
+  const niveau = () => { try{ return localStorage.getItem('jeux:niveau') === 'cp' ? 'cp' : 'ce2'; }catch(e){ return 'ce2'; } };
+  function pickList(d){
+    if (!d) return null;
+    if (niveau() === 'cp' && d.cp && Array.isArray(d.cp.mots) && d.cp.mots.length) return Object.assign({niveau: 'cp'}, d.cp);
+    return Object.assign({}, d, {niveau: 'ce2'});
+  }
+  // opts.raw : renvoie le fichier complet. Un élément #niveau dans la page reçoit les boutons CE2 / CP.
+  function loadSemaine(cb, opts = {}){
     const ok = d => d && Array.isArray(d.mots) && d.mots.length;
+    let current = null;
+    const emit = d => { current = d; cb(opts.raw ? d : pickList(d)); drawNiveau(); };
+    const box = document.getElementById('niveau');
+    function drawNiveau(){
+      if (!box) return;
+      const hasCP = current && current.cp && current.cp.mots && current.cp.mots.length;
+      box.innerHTML = hasCP ? '<div class="opts" style="margin-bottom:8px">' + Object.entries(NIVEAUX).map(([k, l]) =>
+        `<button class="opt ${niveau() === k ? 'sel' : ''}" data-niveau="${k}"><span class="big">${k === 'cp' ? '🐣' : '🦉'}</span>Mots du ${l}</button>`).join('') + '</div>' : '';
+    }
+    if (box) box.onclick = e => {
+      const b = e.target.closest('[data-niveau]'); if (!b) return;
+      try{ localStorage.setItem('jeux:niveau', b.dataset.niveau); }catch(err){}
+      sfx.tick(); if (current) emit(current);
+    };
     let saved = null;
     try{ saved = JSON.parse(localStorage.getItem('pendu-dictee')); }catch(e){}
-    if (ok(saved)) cb(saved);
+    if (ok(saved)) emit(saved);
     fetch('../pendu/dictee.json', {cache: 'no-store'}).then(r => r.ok ? r.json() : null).then(d => {
       if (!ok(d)) return;
       try{ localStorage.setItem('pendu-dictee', JSON.stringify(d)); }catch(e){}
-      if (JSON.stringify(d) !== JSON.stringify(saved)) cb(d);
+      if (JSON.stringify(d) !== JSON.stringify(saved)) emit(d);
     }).catch(() => { if (!ok(saved)) cb(null); });
   }
 
@@ -149,5 +172,5 @@ const J = (() => {
     }
   }
 
-  return {$, rnd, pick, shuffle, sleep, store, tone, sfx, say, confetti, bump, show, dots, dot, cur, finish, loadSemaine, splitArticle, syllabes, registerSW};
+  return {$, rnd, pick, shuffle, sleep, store, tone, sfx, say, confetti, bump, show, dots, dot, cur, finish, loadSemaine, niveau, splitArticle, syllabes, registerSW};
 })();

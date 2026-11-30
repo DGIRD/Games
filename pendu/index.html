@@ -188,9 +188,14 @@
       <div class="stars" id="stars-difficile">⭐ 0</div>
     </button>
     <button class="mode-btn" style="--c:var(--orange)" data-mode="dictee" id="btn-dictee">
-      <div class="big">📝</div><div class="name">Dictée</div>
+      <div class="big">🦉</div><div class="name">Dictée CE2</div>
       <div class="desc" id="dictee-desc">Les mots de l'école<br>On écoute le mot 🔊</div>
       <div class="stars" id="stars-dictee">⭐ 0</div>
+    </button>
+    <button class="mode-btn" style="--c:var(--pink, #ff70a6)" data-mode="dicteecp" id="btn-dicteecp">
+      <div class="big">🐣</div><div class="name">Dictée CP</div>
+      <div class="desc" id="dicteecp-desc">Les mots du CP<br>On écoute le mot 🔊</div>
+      <div class="stars" id="stars-dicteecp">⭐ 0</div>
     </button>
   </div>
 </section>
@@ -279,14 +284,15 @@ const MODES = {
   facile:   {label:"Facile",    lives:10, color:"var(--green)",  showEmoji:true,  showCat:true,  first:true},
   moyen:    {label:"Moyen",     lives:8,  color:"var(--blue)",   showEmoji:false, showCat:true,  first:false},
   difficile:{label:"Difficile", lives:6,  color:"var(--purple)", showEmoji:false, showCat:false, first:false},
-  dictee:   {label:"Dictée",    lives:8,  color:"var(--orange)", showEmoji:false, showCat:false, first:false, speak:true}
+  dictee:   {label:"Dictée CE2", lives:8,  color:"var(--orange)", showEmoji:false, showCat:false, first:false, speak:true},
+  dicteecp: {label:"Dictée CP",  lives:10, color:"#ff70a6",        showEmoji:false, showCat:false, first:false, speak:true}
 };
 const BALLOON_COLORS = ["#ff6b6b","#ffd23f","#4d8dff","#3cc47c","#ff9f43","#9b6bff","#ff7ac6","#2ec4d6","#ff6b6b","#ffd23f"];
 const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
 
 /* ================== ÉTAT ================== */
 const S = { mode:"facile", word:null, guessed:new Set(), lives:0, max:0, over:false, hintLevel:0, sound:true, bags:{} };
-let stars = {facile:0, moyen:0, difficile:0, dictee:0};
+let stars = {facile:0, moyen:0, difficile:0, dictee:0, dicteecp:0};
 try{ const s = JSON.parse(localStorage.getItem("pendu-stars")); if(s) stars = Object.assign(stars, s); }catch(e){}
 function saveStars(){ try{ localStorage.setItem("pendu-stars", JSON.stringify(stars)); }catch(e){} }
 
@@ -481,11 +487,11 @@ function confetti(){
 /* ================== NAVIGATION ================== */
 function showScreen(id){
   document.querySelectorAll(".screen").forEach(s=>s.classList.toggle("active", s.id===id));
-  if(id==="home") ["facile","moyen","difficile","dictee"].forEach(m => $("stars-"+m).textContent = "⭐ " + stars[m]);
+  if(id==="home") ["facile","moyen","difficile","dictee","dicteecp"].forEach(m => $("stars-"+m).textContent = "⭐ " + stars[m]);
 }
 document.querySelectorAll(".mode-btn").forEach(b => b.addEventListener("click", ()=>{
   ac();
-  if(b.dataset.mode==="dictee" && !(WORDS.dictee && WORDS.dictee.length)) return;
+  if(/^dictee/.test(b.dataset.mode) && !(WORDS[b.dataset.mode] && WORDS[b.dataset.mode].length)) return;
   startGame(b.dataset.mode);
 }));
 $("btn-menu").onclick = ()=>{ $("overlay").classList.remove("show"); showScreen("home"); };
@@ -514,19 +520,27 @@ function say(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
+function applyList(mode, list, fallbackTitle){
+  const btn = $("btn-" + mode), desc = $(mode + "-desc");
+  if(!list || !Array.isArray(list.mots) || !list.mots.length){ WORDS[mode] = []; btn.style.opacity = .5; return false; }
+  const titre = list.titre || fallbackTitle;
+  WORDS[mode] = list.mots.map(m => [String(m).trim().toUpperCase(), "📝", titre]).filter(w => w[0]);
+  S.bags[mode] = [];
+  desc.innerHTML = `${titre}<br>${WORDS[mode].length} mots · on écoute 🔊`;
+  btn.style.opacity = 1;
+  return true;
+}
+// Liste CE2 à la racine de dictee.json, liste CP dans "cp"
 function applyDictee(data){
   if(!data || !Array.isArray(data.mots) || !data.mots.length) return false;
-  const titre = data.titre || "Mots de la semaine";
-  WORDS.dictee = data.mots.map(m => [String(m).trim().toUpperCase(), "📝", titre]).filter(w => w[0]);
-  S.bags.dictee = [];
-  $("dictee-desc").innerHTML = `${titre}<br>${WORDS.dictee.length} mots · on écoute 🔊`;
-  $("btn-dictee").style.opacity = 1;
+  applyList("dictee", data, "Mots de la semaine");
+  if(!applyList("dicteecp", data.cp, "Mots du CP")) $("dicteecp-desc").innerHTML = "Pas encore de mots<br>pour le CP";
   return true;
 }
 (function loadDictee(){
   let saved = null;
   try{ saved = JSON.parse(localStorage.getItem("pendu-dictee")); }catch(e){}
-  if(!applyDictee(saved)){ $("dictee-desc").innerHTML = "Pas encore de mots<br>(connecte-toi une fois)"; $("btn-dictee").style.opacity = .5; }
+  if(!applyDictee(saved)){ ["dictee","dicteecp"].forEach(m => { $(m + "-desc").innerHTML = "Pas encore de mots<br>(connecte-toi une fois)"; $("btn-" + m).style.opacity = .5; }); }
   fetch("dictee.json", {cache:"no-store"}).then(r => r.ok ? r.json() : null).then(d => {
     if(applyDictee(d)){ try{ localStorage.setItem("pendu-dictee", JSON.stringify(d)); }catch(e){} }
   }).catch(()=>{});
