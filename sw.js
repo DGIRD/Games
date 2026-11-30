@@ -1,9 +1,16 @@
-// Cache hors-ligne du portail Mes Jeux (Pendu des Ballons + Course du Calcul)
-const CACHE = "jeux-v4";
+// Cache hors-ligne du portail Mes Jeux
+const CACHE = "jeux-v5";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./pendu/", "./pendu/index.html", "./pendu/dictee.json",
-  "./course-du-calcul/", "./course-du-calcul/index.html", "./course-du-calcul/icone.png"
+  "./course-du-calcul/", "./course-du-calcul/index.html", "./course-du-calcul/icone.png",
+  "./commun/jeux.css", "./commun/jeux.js",
+  "./peche-aux-mots/", "./peche-aux-mots/index.html",
+  "./train-des-syllabes/", "./train-des-syllabes/index.html",
+  "./bon-choix/", "./bon-choix/index.html",
+  "./bon-article/", "./bon-article/index.html",
+  "./boulangerie/", "./boulangerie/index.html",
+  "./suites/", "./suites/index.html"
 ];
 
 self.addEventListener("install", e => {
@@ -27,9 +34,9 @@ self.addEventListener("fetch", e => {
   if (e.request.method !== "GET") return;
   const url = new URL(e.request.url);
   const sameOrigin = url.origin === self.location.origin;
-  const fresh = sameOrigin && (e.request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith(".json") || url.pathname.endsWith("/"));
+  const fresh = sameOrigin && (e.request.mode === "navigate" || url.pathname.endsWith(".html") || url.pathname.endsWith(".json") || url.pathname.endsWith(".js") || url.pathname.endsWith(".css") || url.pathname.endsWith("/"));
 
-  // Pages et liste de dictée : réseau d'abord (pour recevoir les nouveaux mots), cache si hors-ligne.
+  // Pages, scripts et liste de dictée : réseau d'abord (pour recevoir les nouveaux mots), cache si hors-ligne.
   if (fresh) {
     e.respondWith(
       fetch(e.request).then(res => res.ok ? saveCopy(e.request, res) : res)

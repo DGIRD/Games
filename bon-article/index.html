@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Le Bon Article</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#2a9d8f}
+  #play{padding:10px 12px;justify-content:flex-start}
+  .stage{width:min(900px,100%);display:flex;flex-direction:column;align-items:center;gap:16px;flex:1;justify-content:center}
+  .pic{font-size:clamp(70px,14vw,110px);line-height:1;min-height:1em}
+  .phrase{background:#fff;border-radius:26px;padding:22px 26px;display:flex;align-items:center;gap:18px;flex-wrap:wrap;justify-content:center;
+          font-size:clamp(40px,8vw,72px);font-weight:600;box-shadow:0 8px 0 rgba(0,0,0,.07)}
+  .slot{min-width:2.4em;height:1.3em;border:5px dashed #9aa7bd;border-radius:18px;display:grid;place-items:center;color:var(--c);transition:background .2s}
+  .slot.over{background:#e3f7f4;border-color:var(--c)}
+  .slot.good{border-style:solid;border-color:var(--green);color:var(--green)}
+  .slot.bad{border-style:solid;border-color:var(--red);color:var(--red)}
+  .arts{display:flex;gap:22px;flex-wrap:wrap;justify-content:center}
+  .art{min-width:clamp(120px,20vw,170px);font-size:clamp(40px,7vw,60px);font-weight:700;border:none;border-radius:24px;padding:10px 26px;background:#fff;
+       box-shadow:0 8px 0 var(--c);cursor:grab;color:var(--ink);touch-action:none}
+  .art.drag{position:fixed;z-index:40;pointer-events:none;box-shadow:0 14px 30px rgba(0,0,0,.25);transform:scale(1.08)}
+  .art.ghost{opacity:.3}
+  .hintline{font-size:18px;color:var(--muted)}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🧩 Le Bon Article</h1>
+  <p class="sub">Glisse « le », « la », « un » ou « une » devant chaque nom.</p>
+  <div class="card">
+    <h2>Quels mots ?</h2>
+    <div class="opts" id="modeOpts"></div>
+    <div class="week" id="week">Chargement des mots…</div>
+  </div>
+  <button class="go" id="startBtn">🧩 On joue !</button>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="dots" id="dots"></div>
+    <button class="say" id="sayBtn" style="padding:5px 14px">🔊</button>
+  </div>
+  <div class="stage">
+    <div class="pic" id="pic"></div>
+    <div class="phrase"><div class="slot" id="slot"></div><div id="nom"></div></div>
+    <div class="arts" id="arts"></div>
+    <div class="hintline">Glisse l'article dans la case, ou touche-le.</div>
+    <div class="msg" id="msg"></div>
+  </div>
+</section>
+
+<script src="../commun/jeux.js"></script>
+<script>
+(() => {
+  const {$} = J;
+  const store = J.store('article');
+  const BANK = [
+    ['le','soleil','☀️'],['la','lune','🌙'],['un','chat','🐱'],['une','souris','🐭'],['le','pain','🍞'],['la','table','🍽️'],['un','livre','📖'],
+    ['une','pomme','🍎'],['le','bateau','⛵'],['la','maison','🏠'],['un','arbre','🌳'],['une','voiture','🚗'],['le','jardin','🌷'],['la','fleur','🌸'],
+    ['un','cahier','📒'],['une','gomme','🧽'],['le','crayon','✏️'],['la','porte','🚪'],['un','oiseau','🐦'],['une','étoile','⭐'],['le','loup','🐺'],
+    ['la','forêt','🌲'],['un','gâteau','🎂'],['une','fourchette','🍴'],['le','vélo','🚲'],['la','mer','🌊'],['un','nuage','☁️'],['une','tortue','🐢'],
+    ['le','chocolat','🍫'],['la','neige','❄️'],['un','ballon','⚽'],['une','glace','🍦'],['le','train','🚂'],['la','pluie','🌧️'],['un','lapin','🐰'],
+    ['une','chaise','🪑'],['le','fromage','🧀'],['la','cuisine','🍳'],['un','mouton','🐑'],['une','poule','🐔'],['le','lit','🛏️'],['la','clé','🔑']
+  ];
+  // noms qui peuvent être masculins ou féminins
+  const BOTH = ['élève','enfant','artiste','camarade','secrétaire','pianiste','journaliste','collègue','touriste','dentiste','bibliothécaire','libraire'];
+  const MODES = {
+    semaine:{big:'📝', label:'Mots de la semaine', sub:'les noms de la dictée'},
+    tous:   {big:'🌈', label:'Plus de mots', sub:'la semaine + d\'autres noms'}
+  };
+  let mode = store.get('mode', 'semaine'), semaine = null;
+
+  const weekNouns = () => !semaine ? [] : semaine.mots.map(J.splitArticle)
+    .filter(x => /^(un|une|le|la)$/i.test(x.article)).map(x => [x.article.toLowerCase(), x.nom, '📝']);
+
+  function renderMenu(){
+    $('modeOpts').innerHTML = Object.entries(MODES).map(([k, m]) =>
+      `<button class="opt ${mode === k ? 'sel' : ''}" data-mode="${k}"><span class="big">${m.big}</span>${m.label}<small>${m.sub}</small></button>`).join('');
+    const n = weekNouns().length;
+    $('week').textContent = semaine ? `📝 ${semaine.titre || 'Mots de la semaine'} · ${n} nom${n > 1 ? 's' : ''}` + (n < 8 ? ' (+ quelques autres noms)' : '') : 'Sans internet pour l\'instant : on joue avec les autres noms.';
+  }
+  $('modeOpts').onclick = e => { const b = e.target.closest('[data-mode]'); if (!b) return; mode = b.dataset.mode; store.set('mode', mode); J.sfx.tick(); renderMenu(); };
+  J.loadSemaine(d => { semaine = d; renderMenu(); });
+
+  /* ---------- partie ---------- */
+  let st = null;
+  function start(){
+    let list = weekNouns();
+    if (mode === 'tous' || list.length < 8) list = [...list, ...J.shuffle(BANK).slice(0, Math.max((mode === 'tous' ? 12 : 8) - list.length, mode === 'tous' ? 5 : 0))];
+    list = J.shuffle(list).slice(0, 12);
+    st = {list, i: 0, errors: 0};
+    J.dots($('dots'), list.length);
+    J.show('play');
+    ask();
+  }
+  function ask(){
+    const [art, nom, pic] = st.list[st.i];
+    st.answered = false;
+    $('pic').textContent = pic === '📝' ? '' : pic;
+    $('nom').textContent = nom;
+    const slot = $('slot'); slot.textContent = ''; slot.className = 'slot';
+    const fam = /^(un|une)$/.test(art) ? ['un', 'une'] : ['le', 'la'];
+    $('arts').innerHTML = fam.map(a => `<button class="art" data-a="${a}">${a}</button>`).join('');
+    $('msg').textContent = ''; $('msg').className = 'msg';
+    J.cur($('dots'), st.i);
+  }
+  function answer(a){
+    if (!st || st.answered) return;
+    const [art, nom] = st.list[st.i];
+    const both = BOTH.includes(nom.toLowerCase());
+    const good = a === art || both;
+    st.answered = true;
+    const slot = $('slot'); slot.textContent = good ? a : art; slot.className = 'slot ' + (good ? 'good' : 'bad');
+    J.bump(slot, 'popin');
+    if (good){
+      J.sfx.good(); J.dot($('dots'), st.i, 'ok');
+      $('msg').textContent = both ? `Bravo ! Ici les deux se disent : « un ${nom} » ou « une ${nom} ».` : J.pick(['Bravo !','Super !','Exact !','Bien joué !']);
+      $('msg').className = 'msg good';
+    } else {
+      st.errors++; J.sfx.bad(); J.dot($('dots'), st.i, 'ko');
+      $('msg').textContent = `On dit « ${art} ${nom} »`; $('msg').className = 'msg bad';
+    }
+    J.say(`${good ? a : art} ${nom}`);
+    const g = st; setTimeout(() => { if (st !== g) return; st.i++; st.i >= st.list.length ? J.finish({errors: st.errors, total: st.list.length, onAgain: start, onMenu: menu}) : ask(); }, good ? 1300 : 2300);
+  }
+  function menu(){ st = null; renderMenu(); J.show('menu'); }
+
+  /* ---------- glisser-déposer (ou simple toucher) ---------- */
+  let drag = null;
+  $('arts').addEventListener('pointerdown', e => {
+    const b = e.target.closest('.art'); if (!b || !st || st.answered) return;
+    e.preventDefault();
+    const r = b.getBoundingClientRect();
+    const c = b.cloneNode(true); c.classList.add('drag'); c.style.left = r.left + 'px'; c.style.top = r.top + 'px'; c.style.width = r.width + 'px';
+    document.body.appendChild(c); b.classList.add('ghost');
+    drag = {b, c, dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY, moved: false};
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag) return;
+    if (Math.hypot(e.clientX - drag.x0, e.clientY - drag.y0) > 8) drag.moved = true;
+    drag.c.style.left = (e.clientX - drag.dx) + 'px'; drag.c.style.top = (e.clientY - drag.dy) + 'px';
+    $('slot').classList.toggle('over', overSlot(e));
+  });
+  window.addEventListener('pointerup', e => {
+    if (!drag) return;
+    const {b, c, moved} = drag; drag = null;
+    c.remove(); b.classList.remove('ghost'); $('slot').classList.remove('over');
+    if (!moved || overSlot(e)) answer(b.dataset.a);
+  });
+  function overSlot(e){ const r = $('slot').getBoundingClientRect(); return e.clientX > r.left - 30 && e.clientX < r.right + 30 && e.clientY > r.top - 30 && e.clientY < r.bottom + 30; }
+
+  $('sayBtn').onclick = () => st && J.say(st.list[st.i][1]);
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = menu;
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>

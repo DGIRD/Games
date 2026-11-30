@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Les Suites</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#f15bb5}
+  #play{padding:10px 12px;justify-content:flex-start}
+  .stage{width:min(1000px,100%);display:flex;flex-direction:column;align-items:center;gap:18px;flex:1;justify-content:center}
+  .q{font-size:clamp(22px,3.4vw,30px);font-weight:600}
+  .seq{display:flex;flex-wrap:wrap;gap:8px 4px;justify-content:center;align-items:center;background:#fff;border-radius:24px;padding:18px 14px 26px;box-shadow:0 8px 0 rgba(0,0,0,.07);width:100%}
+  .cell{position:relative;min-width:clamp(58px,10vw,90px);height:clamp(64px,11vw,96px);border-radius:18px;background:#f3f6fb;display:grid;place-items:center;
+        font-size:clamp(32px,6vw,52px);font-weight:700;padding:0 8px}
+  .cell.sym{font-size:clamp(36px,7vw,60px)}
+  .cell.ask{background:#fff0f8;border:4px dashed var(--c);color:var(--c)}
+  .cell.good{background:#dcf7e8;border:4px solid var(--green);color:var(--green)}
+  .cell.bad{background:#ffe3e3;border:4px solid var(--red);color:var(--red)}
+  .step{position:absolute;bottom:-24px;right:-18px;font-size:16px;font-weight:700;color:var(--blue);z-index:1;background:#fff;border-radius:999px;padding:0 6px;opacity:0;transition:opacity .3s}
+  .seq.explain .step{opacity:1}
+  .opts2{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  .o{min-width:clamp(100px,16vw,140px);font-size:clamp(36px,6.5vw,54px);font-weight:700;border:none;border-radius:22px;padding:10px 18px;background:#fff;
+     box-shadow:0 8px 0 var(--c);cursor:pointer;color:var(--ink)}
+  .o:active{transform:translateY(6px);box-shadow:0 2px 0 var(--c)}
+  .o.good{background:var(--green);color:#fff;box-shadow:0 8px 0 #1f9257}
+  .o.bad{background:var(--red);color:#fff;box-shadow:0 8px 0 #c63d42}
+  .next{display:none}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🔢 Les Suites</h1>
+  <p class="sub">Trouve ce qui vient après ! Regarde bien comment ça avance à chaque fois.</p>
+  <div class="card">
+    <h2>Quel genre de suite ?</h2>
+    <div class="opts" id="levelOpts"></div>
+  </div>
+  <button class="go" id="startBtn">🔍 C'est parti !</button>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="dots" id="dots"></div>
+    <div class="pill">⭐ <span id="score">0</span></div>
+  </div>
+  <div class="stage">
+    <div class="q" id="q">Qu'est-ce qui vient après ?</div>
+    <div class="seq" id="seq"></div>
+    <div class="opts2" id="opts"></div>
+    <div class="msg" id="msg"></div>
+    <button class="go next" id="nextBtn">Suivant ▶</button>
+  </div>
+</section>
+
+<script src="../commun/jeux.js"></script>
+<script>
+(() => {
+  const {$, rnd, pick, shuffle} = J;
+  const store = J.store('suites');
+  const LEVELS = {
+    formes:   {big:'🔴🔵', label:'Formes et couleurs', sub:'🔴🔵🔴🔵…'},
+    facile:   {big:'🐣', label:'Nombres facile', sub:'+1, +2, +5, +10'},
+    moyen:    {big:'🐥', label:'Nombres moyen', sub:'on monte ou on descend'},
+    difficile:{big:'🦅', label:'Nombres difficile', sub:'grands sauts et ×2'}
+  };
+  const SETS = [['🔴','🔵','🟡','🟢'],['🐶','🐱','🐭','🐰'],['⭐','🌙','☀️','☁️'],['🍎','🍌','🍇','🍓'],['🔺','🟦','⚪','🔶'],['🚗','🚲','✈️','🚂']];
+  const PATTERNS = ['AB','ABC','AAB','ABB','AABB','ABCD','ABAC','AABC'];
+  let level = store.get('level', 'facile');
+
+  function renderMenu(){
+    $('levelOpts').innerHTML = Object.entries(LEVELS).map(([k, l]) =>
+      `<button class="opt ${level === k ? 'sel' : ''}" data-level="${k}"><span class="big">${l.big}</span>${l.label}<small>${l.sub}</small></button>`).join('');
+  }
+  $('levelOpts').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; level = b.dataset.level; store.set('level', level); J.sfx.tick(); renderMenu(); };
+
+  /* ---------- fabrication des suites ---------- */
+  function numberSeq(L){
+    let start, step, mul = false, n = 5;
+    if (L === 'facile'){ step = pick([1, 2, 2, 5, 10]); start = step === 10 ? rnd(0, 5) * 10 + rnd(0, 1) * rnd(1, 9) : rnd(0, 20); }
+    else if (L === 'moyen'){ step = pick([2, 3, 4, 5, 10]) * (Math.random() < .4 ? -1 : 1); start = step < 0 ? rnd(-step * 5 + 5, 100) : rnd(0, 60); }
+    else {
+      if (Math.random() < .25){ mul = true; start = pick([1, 2, 3, 5]); step = 2; }
+      else { step = pick([3, 4, 6, 7, 8, 9, 11, 15, 20, 25, 50]) * (Math.random() < .4 ? -1 : 1); start = step < 0 ? rnd(-step * 5 + 1, -step * 5 + 100) : rnd(0, 100); }
+    }
+    const terms = [start];
+    for (let i = 1; i <= n; i++) terms.push(mul ? terms[i - 1] * 2 : terms[i - 1] + step);
+    const answer = terms.pop();
+    const label = mul ? '×2' : (step > 0 ? '+' + step : '−' + (-step));
+    const d = Math.abs(step);
+    const cand = new Set([answer]);
+    [answer + d, answer - d, answer + 1, answer - 1, answer + 10, answer - 10, mul ? answer - terms[terms.length - 1] + terms[terms.length - 1] * 3 : answer + 2 * d]
+      .filter(x => x >= 0 && x !== answer).forEach(x => cand.size < 4 && cand.add(x));
+    while (cand.size < 4) cand.add(answer + cand.size * 3);
+    return {terms, answer, label, options: shuffle([...cand]), explain: mul ? 'On multiplie par 2 à chaque fois' : (step > 0 ? `On ajoute ${d} à chaque fois` : `On enlève ${d} à chaque fois`)};
+  }
+  function shapeSeq(){
+    const pat = pick(PATTERNS), set = shuffle(pick(SETS));
+    const sym = c => set['ABCD'.indexOf(c)];
+    const len = Math.max(6, pat.length * 2 + rnd(0, Math.min(2, pat.length)));
+    const all = Array.from({length: len + 1}, (_, i) => sym(pat[i % pat.length]));
+    const answer = all.pop();
+    const used = [...new Set(all)];
+    const extra = set.filter(s => !used.includes(s));
+    const options = shuffle([...used, ...extra].slice(0, Math.max(3, used.length)));
+    return {terms: all, answer, options, sym: true, explain: `Le motif se répète : ${[...pat].map(sym).join(' ')}`};
+  }
+
+  /* ---------- partie ---------- */
+  let st = null;
+  const N = 10;
+  function start(){
+    st = {i: 0, errors: 0, score: 0, last: ''};
+    J.dots($('dots'), N);
+    $('score').textContent = 0;
+    J.show('play');
+    ask();
+  }
+  function ask(){
+    let q;
+    do { q = level === 'formes' ? shapeSeq() : numberSeq(level); } while (q.terms.join() === st.last);
+    st.last = q.terms.join(); st.q = q; st.answered = false;
+    $('seq').className = 'seq';
+    $('seq').innerHTML = q.terms.map(t => `<div class="cell ${q.sym ? 'sym' : ''}">${t}${q.label ? `<span class="step">${q.label}</span>` : ''}</div>`).join('') +
+      `<div class="cell ask ${q.sym ? 'sym' : ''}" id="askCell">?</div>`;
+    $('opts').innerHTML = q.options.map(o => `<button class="o" data-o="${o}">${o}</button>`).join('');
+    $('msg').textContent = ''; $('msg').className = 'msg';
+    $('nextBtn').style.display = 'none';
+    J.cur($('dots'), st.i);
+  }
+  $('opts').onclick = e => {
+    const b = e.target.closest('[data-o]'); if (!b || !st || st.answered) return;
+    st.answered = true;
+    const q = st.q, good = String(q.answer) === b.dataset.o;
+    const cell = $('askCell'); cell.textContent = q.answer; cell.classList.remove('ask'); cell.classList.add(good ? 'good' : 'bad');
+    J.bump(cell, 'popin');
+    document.querySelectorAll('.o').forEach(x => { if (x.dataset.o === String(q.answer)) x.classList.add('good'); else if (x === b) x.classList.add('bad'); });
+    $('seq').classList.add('explain');
+    if (good){
+      J.sfx.good(); st.score++; $('score').textContent = st.score; J.dot($('dots'), st.i, 'ok');
+      $('msg').textContent = '✔️ ' + q.explain; $('msg').className = 'msg good';
+      { const g = st; setTimeout(() => st === g && next(), 1700); }
+    } else {
+      J.sfx.bad(); st.errors++; J.dot($('dots'), st.i, 'ko');
+      $('msg').textContent = `💡 ${q.explain} : la réponse est ${q.answer}`; $('msg').className = 'msg bad';
+      $('nextBtn').style.display = 'block';
+    }
+  };
+  function next(){
+    if (!st) return;
+    st.i++;
+    st.i >= N ? J.finish({errors: st.errors, total: N, extra: LEVELS[level].label, onAgain: start, onMenu: menu}) : ask();
+  }
+  function menu(){ st = null; renderMenu(); J.show('menu'); }
+
+  $('nextBtn').onclick = next;
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = menu;
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>

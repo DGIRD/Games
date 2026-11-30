@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>La Boulangerie</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#c77d3a; --bg:linear-gradient(180deg,#ffe8cc 0%,#fff6e8 60%,#f3dcc0 100%)}
+  #play{padding:10px 12px;justify-content:flex-start;gap:10px}
+  .shop{width:min(1000px,100%);display:flex;gap:12px;flex-wrap:wrap;align-items:stretch}
+  .client{flex:1 1 300px;background:#fff;border-radius:22px;padding:12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 6px 0 rgba(0,0,0,.07)}
+  .client .who{font-size:clamp(54px,9vw,72px);line-height:1}
+  .bubble2{flex:1;font-size:clamp(19px,2.8vw,25px);font-weight:500}
+  .items{flex:1 1 300px;background:#fff;border-radius:22px;padding:10px 12px;display:flex;gap:14px;justify-content:center;align-items:center;box-shadow:0 6px 0 rgba(0,0,0,.07)}
+  .item{text-align:center}
+  .item .e{font-size:clamp(52px,9vw,72px);line-height:1}
+  .price{display:inline-block;background:var(--yellow);border-radius:10px;padding:0 10px;font-weight:700;font-size:clamp(20px,3vw,26px);margin-top:4px}
+  .price.total{background:#ffe1e1}
+  .tray{width:min(1000px,100%);background:#8b5a2b;border-radius:24px;padding:12px;min-height:130px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;
+        border:6px solid #6d4421;position:relative}
+  .tray:empty::before{content:"Touche les pièces pour les poser ici";color:#f3dcc0;font-size:20px}
+  .sum{width:min(1000px,100%);display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .sum .pill{font-size:clamp(20px,3vw,26px)}
+  .purse{width:min(1000px,100%);display:flex;flex-wrap:wrap;gap:12px;justify-content:center;align-items:center;background:rgba(255,255,255,.7);border-radius:22px;padding:12px}
+  .coin{--s:70px;width:var(--s);height:var(--s);border-radius:50%;border:none;cursor:pointer;display:grid;place-items:center;font-weight:700;color:#5a4000;
+        font-size:calc(var(--s)*.3);box-shadow:inset 0 -5px 0 rgba(0,0,0,.18),0 4px 0 rgba(0,0,0,.15);flex:none}
+  .coin.gold{background:radial-gradient(circle at 35% 30%,#fff1b8,#e9c46a 45%,#c9a030)}
+  .coin.e1{background:radial-gradient(circle,#dfe3e8 0 50%,#c9a030 51% 54%,#e9c46a 55%)}
+  .coin.e2{background:radial-gradient(circle,#e9c46a 0 50%,#9aa3ad 51% 54%,#dfe3e8 55%);color:#3a3a3a}
+  .bill{width:120px;height:64px;border-radius:8px;border:none;cursor:pointer;font-weight:700;font-size:26px;color:#fff;flex:none;
+        box-shadow:inset 0 0 0 4px rgba(255,255,255,.35),0 4px 0 rgba(0,0,0,.15);text-shadow:0 2px 0 rgba(0,0,0,.25)}
+  .b5{background:linear-gradient(135deg,#9fb3a8,#6f8a7d)} .b10{background:linear-gradient(135deg,#e88a6a,#c0583a)} .b20{background:linear-gradient(135deg,#7ea4d6,#4a6fa5)}
+  .tray .coin,.tray .bill{animation:popin .25s}
+  .actions{display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
+  .go.small{font-size:24px;padding:8px 26px;margin:0}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🥐 La Boulangerie</h1>
+  <p class="sub">Un client vient acheter du pain : prépare la somme exacte avec les pièces et les billets.</p>
+  <div class="card">
+    <h2>Niveau</h2>
+    <div class="opts" id="levelOpts"></div>
+  </div>
+  <button class="go" id="startBtn">🛎️ Ouvrir la boutique</button>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="dots" id="dots"></div>
+    <div class="pill">🪙 <span id="score">0</span></div>
+  </div>
+  <div class="shop">
+    <div class="client"><div class="who" id="who">🧒</div><div class="bubble2" id="ask"></div></div>
+    <div class="items" id="items"></div>
+  </div>
+  <div class="sum"><div class="pill">Sur le plateau : <b id="total">0 €</b></div><div class="msg" id="msg" style="margin:0"></div></div>
+  <div class="tray" id="tray"></div>
+  <div class="purse" id="purse"></div>
+  <div class="actions"><button class="go small alt" id="clearBtn">↩️ Tout reprendre</button><button class="go small" id="okBtn">✅ Valider</button></div>
+</section>
+
+<script src="../commun/jeux.js"></script>
+<script>
+(() => {
+  const {$} = J;
+  const store = J.store('boulangerie');
+  // toutes les sommes sont en centimes
+  const MONEY = {10:{t:'coin gold',s:52,l:'10c'}, 20:{t:'coin gold',s:58,l:'20c'}, 50:{t:'coin gold',s:66,l:'50c'},
+                 100:{t:'coin e1',s:64,l:'1€'}, 200:{t:'coin e2',s:72,l:'2€'}, 500:{t:'bill b5',l:'5 €'}, 1000:{t:'bill b10',l:'10 €'}, 2000:{t:'bill b20',l:'20 €'}};
+  const LEVELS = {
+    facile:  {big:'🥐', label:'Facile',    sub:'un article, jusqu\'à 9 €', purse:[100,200,500]},
+    moyen:   {big:'🥖', label:'Moyen',     sub:'deux articles à additionner', purse:[100,200,500,1000]},
+    centimes:{big:'🪙', label:'Centimes',  sub:'des prix comme 2,50 €', purse:[10,20,50,100,200,500]},
+    monnaie: {big:'💶', label:'Rendre la monnaie', sub:'le client paie avec un billet', purse:[10,20,50,100,200,500,1000]}
+  };
+  const PRODUCTS = [['🥐','un croissant'],['🥖','une baguette'],['🍞','un pain de mie'],['🧁','un muffin'],['🍩','un beignet'],['🥧','une tarte'],
+                    ['🍪','un cookie'],['🎂','un gâteau'],['🥨','un bretzel'],['🍰','une part de gâteau']];
+  const CLIENTS = ['🧒','👧','👦','👩','👨','👵','👴','🧑'];
+  let level = store.get('level', 'facile');
+
+  const euros = c => (c % 100 === 0 ? (c / 100) : (c / 100).toFixed(2).replace('.', ',')) + ' €';
+  const sayEuros = c => { const e = Math.floor(c / 100), ct = c % 100; return `${e} euro${e > 1 ? 's' : ''}` + (ct ? ` ${ct}` : ''); };
+
+  function renderMenu(){
+    $('levelOpts').innerHTML = Object.entries(LEVELS).map(([k, l]) =>
+      `<button class="opt ${level === k ? 'sel' : ''}" data-level="${k}"><span class="big">${l.big}</span>${l.label}<small>${l.sub}</small></button>`).join('');
+  }
+  $('levelOpts').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; level = b.dataset.level; store.set('level', level); J.sfx.tick(); renderMenu(); };
+
+  const moneyHTML = (v, i) => { const m = MONEY[v]; return `<button class="${m.t}" data-v="${v}" ${i != null ? `data-i="${i}"` : ''} style="--s:${m.s || 0}px">${m.l}</button>`; };
+
+  /* ---------- partie ---------- */
+  let st = null;
+  const N = 8;
+  function start(){
+    st = {i: 0, errors: 0, score: 0};
+    J.dots($('dots'), N);
+    $('score').textContent = 0;
+    $('purse').innerHTML = LEVELS[level].purse.map(v => moneyHTML(v)).join('');
+    J.show('play');
+    nextClient();
+  }
+  function nextClient(){
+    const L = level;
+    let items, target, ask, bill = 0;
+    const prods = J.shuffle(PRODUCTS);
+    if (L === 'facile'){ items = [[...prods[0], J.rnd(1, 9) * 100]]; }
+    else if (L === 'moyen'){ items = [[...prods[0], J.rnd(1, 9) * 100], [...prods[1], J.rnd(1, 9) * 100]]; }
+    else if (L === 'centimes'){ items = [[...prods[0], J.rnd(3, 60) * 10]]; }
+    else { const p = J.rnd(2, 38) * 50; items = [[...prods[0], p]]; bill = [500, 1000, 2000].find(b => b > p); if (bill < 2000 && Math.random() < .3) bill *= 2; }
+    const sum = items.reduce((s, it) => s + it[2], 0);
+    target = bill ? bill - sum : sum;
+    if (bill) ask = `Je voudrais ${items[0][1]}. Voici un billet de ${euros(bill)}. Tu me rends la monnaie ?`;
+    else ask = `Bonjour ! Je voudrais ${items.map(it => it[1]).join(' et ')}, s'il te plaît.`;
+    st.target = target; st.items = items; st.bill = bill; st.tray = []; st.err = 0; st.sum = sum;
+    $('who').textContent = J.pick(CLIENTS);
+    $('ask').textContent = ask;
+    let h = items.map(it => `<div class="item"><div class="e">${it[0]}</div><span class="price">${euros(it[2])}</span></div>`).join('');
+    if (bill) h += `<div class="item"><div class="e">${moneyHTML(bill)}</div><span class="price total">payé</span></div>`;
+    $('items').innerHTML = h;
+    $('msg').textContent = bill ? 'Rends la monnaie' : (items.length > 1 ? 'Combien ça fait en tout ?' : 'Prépare la somme exacte'); $('msg').className = 'msg';
+    renderTray();
+    J.cur($('dots'), st.i);
+    J.say(ask, .95);
+  }
+  function renderTray(){
+    $('tray').innerHTML = st.tray.map((v, i) => moneyHTML(v, i)).join('');
+    $('total').textContent = euros(st.tray.reduce((a, b) => a + b, 0));
+  }
+  $('purse').onclick = e => {
+    const b = e.target.closest('[data-v]'); if (!b || !st || st.done) return;
+    if (st.tray.length >= 24) return;
+    st.tray.push(+b.dataset.v); st.tray.sort((a, b) => b - a); J.sfx.coin(); renderTray();
+  };
+  $('tray').onclick = e => { const b = e.target.closest('[data-i]'); if (!b || !st || st.done) return; st.tray.splice(+b.dataset.i, 1); J.sfx.tick(); renderTray(); };
+  $('clearBtn').onclick = () => { if (!st || st.done) return; st.tray = []; renderTray(); };
+  $('okBtn').onclick = () => {
+    if (!st || st.done || !st.tray.length) return;
+    const got = st.tray.reduce((a, b) => a + b, 0), diff = st.target - got;
+    if (diff === 0){
+      st.done = true; J.sfx.win(); st.score++; $('score').textContent = st.score;
+      J.dot($('dots'), st.i, st.err ? 'ko' : 'ok');
+      if (st.err) st.errors++;
+      $('msg').textContent = st.bill ? `Parfait ! ${euros(st.bill)} − ${euros(st.sum)} = ${euros(st.target)}` : (st.items.length > 1 ? `Parfait ! ${st.items.map(it => euros(it[2])).join(' + ')} = ${euros(st.target)}` : 'Merci, au revoir ! 👋');
+      $('msg').className = 'msg good'; J.say('Merci, au revoir !');
+      const g = st; setTimeout(() => { if (st !== g) return; st.done = false; st.i++; st.i >= N ? J.finish({errors: st.errors, total: N, onAgain: start, onMenu: menu}) : nextClient(); }, 2000);
+    } else {
+      st.err++; J.sfx.bad(); J.bump($('tray'), 'shake');
+      const txt = diff > 0 ? `Il manque ${euros(diff)}` : `C'est trop : enlève ${euros(-diff)}`;
+      $('msg').textContent = st.err >= 2 || st.items.length > 1 || st.bill ? `${txt} (il faut ${euros(st.target)})` : txt;
+      $('msg').className = 'msg bad';
+      J.say(diff > 0 ? `Il manque ${sayEuros(diff)}` : `C'est trop, enlève ${sayEuros(-diff)}`);
+    }
+  };
+  function menu(){ st = null; renderMenu(); J.show('menu'); }
+
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = menu;
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>

@@ -19,20 +19,21 @@
   html,body{margin:0;min-height:100%}
   body{font-family:'Fredoka','Comic Sans MS',system-ui,sans-serif;color:#2b3a55;min-height:100dvh;
        background:linear-gradient(180deg,#bfe6ff 0%,#e3f4ff 55%,#fff4d6 100%);
-       display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 16px;overflow-x:hidden;user-select:none;-webkit-user-select:none}
+       display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:24px 16px;overflow-x:hidden;user-select:none;-webkit-user-select:none}
   .cloud{position:fixed;font-size:80px;opacity:.85;animation:drift linear infinite;z-index:0;pointer-events:none}
   @keyframes drift{from{transform:translateX(-20vw)}to{transform:translateX(120vw)}}
   h1{position:relative;z-index:1;margin:0 0 6px;font-size:clamp(40px,8vw,72px);font-weight:700;color:#fff;text-align:center;
      text-shadow:0 4px 0 #4d8dff,0 10px 20px rgba(0,0,0,.15)}
   p{position:relative;z-index:1;margin:0 0 26px;font-size:clamp(18px,3vw,24px);text-align:center}
-  .games{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:22px;justify-content:center;width:min(900px,100%)}
-  .game{flex:1 1 300px;max-width:400px;background:#fff;border-radius:30px;padding:22px;text-decoration:none;color:inherit;text-align:center;
-        border:5px solid var(--c);box-shadow:0 10px 0 var(--c),0 18px 30px rgba(0,0,0,.12);transition:transform .15s}
-  .game:active{transform:translateY(8px);box-shadow:0 2px 0 var(--c)}
-  .game img{width:min(170px,45vw);aspect-ratio:1;border-radius:32px;display:block;margin:0 auto 12px;box-shadow:0 6px 16px rgba(0,0,0,.12)}
-  .game .name{font-size:clamp(26px,4vw,34px);font-weight:700}
-  .game .desc{font-size:18px;color:#5b6b88;margin-top:4px}
-  .game .play{display:inline-block;margin-top:14px;background:var(--c);color:#fff;font-weight:700;font-size:22px;border-radius:999px;padding:8px 28px}
+  .sec{position:relative;z-index:1;width:min(1100px,100%);margin:10px 0 12px;font-size:clamp(22px,3.4vw,30px);color:#2b3a55}
+  .games{position:relative;z-index:1;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(230px,44vw),1fr));gap:16px;width:min(1100px,100%);margin-bottom:22px}
+  .game{background:#fff;border-radius:26px;padding:16px 12px 18px;text-decoration:none;color:inherit;text-align:center;
+        border:5px solid var(--c);box-shadow:0 8px 0 var(--c),0 14px 24px rgba(0,0,0,.1);transition:transform .15s}
+  .game:active{transform:translateY(6px);box-shadow:0 2px 0 var(--c)}
+  .game img,.game .pic{width:min(110px,26vw);aspect-ratio:1;border-radius:26px;display:grid;place-items:center;margin:0 auto 10px;box-shadow:0 5px 12px rgba(0,0,0,.1)}
+  .game .pic{font-size:min(68px,16vw);background:color-mix(in srgb,var(--c) 18%,#fff)}
+  .game .name{font-size:clamp(20px,2.8vw,26px);font-weight:700;line-height:1.15}
+  .game .desc{font-size:16px;color:#5b6b88;margin-top:4px}
 </style>
 </head>
 <body>
@@ -42,18 +43,51 @@
   <h1>Mes Jeux</h1>
   <p>Choisis ton jeu !</p>
 
+  <h2 class="sec">📝 Les mots de la semaine</h2>
   <div class="games">
     <a class="game" href="pendu/" style="--c:#ff9f43">
       <img src="icon-192.png" alt="">
       <div class="name">🎈 Le Pendu des Ballons</div>
-      <div class="desc">Trouve le mot avant que les ballons éclatent<br>+ les mots de la dictée</div>
-      <span class="play">Jouer</span>
+      <div class="desc">Trouve le mot avant que les ballons éclatent + la dictée</div>
     </a>
+    <a class="game" href="peche-aux-mots/" style="--c:#1e90c8">
+      <div class="pic">🎣</div>
+      <div class="name">La Pêche aux Mots</div>
+      <div class="desc">Pêche les lettres du mot dans l'ordre</div>
+    </a>
+    <a class="game" href="train-des-syllabes/" style="--c:#e85d04">
+      <div class="pic">🚂</div>
+      <div class="name">Le Train des Syllabes</div>
+      <div class="desc">Accroche les wagons : é-co-le</div>
+    </a>
+    <a class="game" href="bon-choix/" style="--c:#9b5de5">
+      <div class="pic">🎯</div>
+      <div class="name">Le Bon Choix</div>
+      <div class="desc">a ou à, c ou ç, et ou est… avant que le ballon éclate</div>
+    </a>
+    <a class="game" href="bon-article/" style="--c:#2a9d8f">
+      <div class="pic">🧩</div>
+      <div class="name">Le Bon Article</div>
+      <div class="desc">le, la, un ou une ?</div>
+    </a>
+  </div>
+
+  <h2 class="sec">🔢 Calcul et logique</h2>
+  <div class="games">
     <a class="game" href="course-du-calcul/" style="--c:#3a86ff">
       <img src="course-du-calcul/icone.png" alt="">
       <div class="name">🏎️ La Course du Calcul</div>
-      <div class="desc">Chaque bonne réponse fait avancer ta voiture<br>+ − et tables de ×</div>
-      <span class="play">Jouer</span>
+      <div class="desc">+ − et tables de × : fais avancer ta voiture</div>
+    </a>
+    <a class="game" href="boulangerie/" style="--c:#c77d3a">
+      <div class="pic">🥐</div>
+      <div class="name">La Boulangerie</div>
+      <div class="desc">Paie avec les pièces et rends la monnaie</div>
+    </a>
+    <a class="game" href="suites/" style="--c:#f15bb5">
+      <div class="pic">🔢</div>
+      <div class="name">Les Suites</div>
+      <div class="desc">2, 4, 6… ou 🔴🔵🔴… qu'est-ce qui vient après ?</div>
     </a>
   </div>
 

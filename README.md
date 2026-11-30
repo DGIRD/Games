@@ -2,8 +2,17 @@
 
 Portail de jeux pour enfants, pensé pour tablette. Il s'installe comme une appli et fonctionne ensuite sans internet.
 
-- **🎈 Le Pendu des Ballons** (`pendu/`) : jeu du pendu, 3 niveaux (facile, moyen, difficile) + mode Dictée.
-- **🏎️ La Course du Calcul** (`course-du-calcul/`) : chaque bonne réponse fait avancer la voiture ; 10 bonnes réponses pour passer la ligne d'arrivée avant l'adversaire (escargot 🐌, lapin 🐇 ou guépard 🐆). Niveaux : additions jusqu'à 10, + et − jusqu'à 20, + et − jusqu'à 100, tables de multiplication (choix des tables de 2 à 10).
+**Mots de la semaine** (utilisent la liste de `pendu/dictee.json`)
+- **🎈 Le Pendu des Ballons** (`pendu/`) : jeu du pendu, 3 niveaux + mode Dictée.
+- **🎣 La Pêche aux Mots** (`peche-aux-mots/`) : la tablette dit le mot, on pêche les poissons-lettres dans l'ordre (pièges é/è/e, c/ç aux niveaux supérieurs).
+- **🚂 Le Train des Syllabes** (`train-des-syllabes/`) : accrocher les wagons-syllabes dans l'ordre (é-co-le), avec wagons pièges en difficile.
+- **🎯 Le Bon Choix** (`bon-choix/`) : phrase à trou, choisir avant que le ballon éclate. Règles : a/à, et/est, son/sont, on/ont, ou/où, c/ç, é/er.
+- **🧩 Le Bon Article** (`bon-article/`) : glisser le, la, un ou une devant les noms de la semaine (+ une réserve d'autres noms).
+
+**Calcul et logique**
+- **🏎️ La Course du Calcul** (`course-du-calcul/`) : chaque bonne réponse fait avancer la voiture ; additions, soustractions, tables.
+- **🥐 La Boulangerie** (`boulangerie/`) : payer la somme exacte en pièces et billets ; niveaux euros entiers, deux articles, centimes, rendre la monnaie.
+- **🔢 Les Suites** (`suites/`) : trouver la suite (formes/couleurs, nombres +1 +2 +5 +10, montantes/descendantes, ×2).
 
 ## Installer sur la tablette
 
@@ -14,24 +23,35 @@ Portail de jeux pour enfants, pensé pour tablette. Il s'installe comme une appl
 
 Une tablette où le Pendu était déjà installé ouvre directement le portail, rien à réinstaller.
 
-## Mode Dictée
+## Mots de la semaine
 
-Les mots du mode Dictée sont dans `pendu/dictee.json` :
+Tout est dans `pendu/dictee.json` :
 
 ```json
-{ "titre": "Semaine du 23 novembre", "mots": ["maison", "école", "cartable"] }
+{
+  "titre": "Semaine du 30 novembre · L'école",
+  "regle": "c-ç",
+  "mots": ["une école", "un garçon", "travailler"],
+  "syllabes": { "aujourd'hui": "au-jour-d'hui" },
+  "phrases": [["un gar_on", "ç"]]
+}
 ```
 
-Le mot est lu à voix haute (bouton 🔊). La tablette récupère la nouvelle liste dès qu'elle est connectée, puis la garde pour jouer hors-ligne.
+- `mots` : la liste (avec l'article pour les noms). Ne garder que les mots surlignés du cahier.
+- `regle` (facultatif) : la règle mise en avant dans Le Bon Choix (`a-à`, `et-est`, `son-sont`, `on-ont`, `ou-où`, `c-ç`, `é-er`).
+- `syllabes` (facultatif) : pour corriger un découpage automatique.
+- `phrases` (facultatif) : phrases en plus pour la règle de la semaine (`___` ou `_` marque le trou).
+
+La tablette récupère la nouvelle liste dès qu'elle est connectée, puis la garde pour jouer hors-ligne.
 
 ## Fichiers
 
 - `index.html` : le portail (choix du jeu)
-- `pendu/index.html`, `pendu/dictee.json` : le Pendu des Ballons et les mots de la semaine
-- `course-du-calcul/index.html` : la Course du Calcul (`icone.png` : son image sur le portail)
-- `manifest.webmanifest` : nom, icône, plein écran (commun aux deux jeux)
-- `sw.js` : mise en cache pour le mode hors-ligne (commun aux deux jeux)
+- un dossier par jeu, avec son `index.html`
+- `commun/jeux.css`, `commun/jeux.js` : style, sons, voix, écran de fin, chargement des mots et découpage en syllabes partagés par les nouveaux jeux
+- `manifest.webmanifest` : nom, icône, plein écran
+- `sw.js` : mise en cache pour le mode hors-ligne
 - `icon-*.png`, `apple-touch-icon.png` : icônes de l'appli
 
-Pour publier une mise à jour, changer `CACHE = "jeux-v1"` en `jeux-v2` dans `sw.js` afin que les tablettes récupèrent la nouvelle version.
+Pour publier une mise à jour, augmenter le numéro de `CACHE = "jeux-v…"` dans `sw.js` afin que les tablettes récupèrent la nouvelle version.
 Pour ajouter un jeu : créer son dossier, ajouter une carte dans `index.html` et ses fichiers dans la liste `FILES` de `sw.js`.

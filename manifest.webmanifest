@@ -1,7 +1,7 @@
 {
   "name": "Mes Jeux",
   "short_name": "Mes Jeux",
-  "description": "Portail de jeux pour enfants : Le Pendu des Ballons et La Course du Calcul. Fonctionne sans internet.",
+  "description": "Portail de jeux pour enfants : mots de la semaine, calcul et logique. Fonctionne sans internet.",
   "lang": "fr",
   "start_url": "./index.html",
   "scope": "./",

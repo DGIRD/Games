@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Le Train des Syllabes</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#e85d04; --bg:linear-gradient(180deg,#bfe6ff 0%,#e3f4ff 50%,#b8e0a0 50%,#8fcf73 100%)}
+  #play{padding:10px 12px;justify-content:flex-start}
+  .top{display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
+  .scene{width:min(1000px,100%);position:relative;padding:26px 8px 0;overflow:hidden}
+  .train{display:flex;align-items:flex-end;gap:6px;transition:transform 1.4s ease-in;min-height:150px;flex-wrap:wrap;row-gap:30px}
+  .train.leave{transform:translateX(-130%)}
+  .loco{position:relative;font-size:clamp(84px,13vw,120px);line-height:.9}
+  .sign{position:absolute;left:50%;top:-30px;transform:translateX(-50%);background:#fff;border:3px solid var(--ink);border-radius:10px;padding:0 10px;
+        font-size:clamp(20px,3vw,28px);font-weight:600;white-space:nowrap}
+  .sign:empty{display:none}
+  .rail{height:10px;margin-top:4px;background:repeating-linear-gradient(90deg,#7a5230 0 14px,transparent 14px 30px),linear-gradient(#9aa3ad,#9aa3ad) 0 3px/100% 4px no-repeat;width:100%}
+  .wagon{--w:#3a86ff;position:relative;min-width:clamp(86px,13vw,120px);height:clamp(64px,10vw,86px);padding:0 12px;border-radius:14px 14px 8px 8px;
+         background:var(--w);color:#fff;font-weight:700;font-size:clamp(28px,4.8vw,42px);display:grid;place-items:center;margin-bottom:16px;border:none;cursor:pointer;
+         box-shadow:inset 0 -8px 0 rgba(0,0,0,.18)}
+  .wagon::before,.wagon::after{content:"";position:absolute;bottom:-16px;width:26px;height:26px;border-radius:50%;background:#333;border:5px solid #888}
+  .wagon::before{left:12px} .wagon::after{right:12px}
+  .wagon.empty{background:rgba(255,255,255,.55);border:4px dashed #7a869c;color:transparent;cursor:default;box-shadow:none}
+  .wagon.empty.next{border-color:var(--c);background:#fff4e0}
+  .wagon.hook{animation:popin .35s}
+  .link{width:10px;height:6px;background:#555;margin-bottom:40px;border-radius:3px}
+  .pool{width:min(1000px,100%);display:flex;flex-wrap:wrap;gap:14px 16px;justify-content:center;margin-top:22px;padding:16px;background:rgba(255,255,255,.6);border-radius:22px;min-height:120px}
+  .pool .wagon:active{transform:translateY(4px)}
+  .pool .wagon.used{visibility:hidden}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🚂 Le Train des Syllabes</h1>
+  <p class="sub">Écoute le mot, puis accroche les wagons des syllabes dans le bon ordre : é-co-le, tra-vail-ler…</p>
+  <div class="card">
+    <h2>Niveau</h2>
+    <div class="opts" id="levelOpts"></div>
+    <div class="week" id="week">Chargement des mots…</div>
+  </div>
+  <button class="go" id="startBtn">🚂 En voiture !</button>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="dots" id="dots"></div>
+    <div class="pill">🚃 <span id="count">0</span></div>
+  </div>
+  <div class="top"><button class="say" id="sayBtn">🔊 Écouter le mot</button></div>
+  <div class="msg" id="msg"></div>
+  <div class="scene">
+    <div class="train" id="train"></div>
+    <div class="rail"></div>
+  </div>
+  <div class="pool" id="pool"></div>
+</section>
+
+<script src="../commun/jeux.js"></script>
+<script>
+(() => {
+  const {$} = J;
+  const store = J.store('train');
+  const LEVELS = {
+    facile:   {big:'🚂', label:'Facile',    sub:'les wagons du mot', decoys:0},
+    difficile:{big:'🚄', label:'Difficile', sub:'+ 2 wagons pièges', decoys:2}
+  };
+  const COLORS = ['#3a86ff','#ff5a5f','#2fbf71','#9b5de5','#ff9f43','#f15bb5','#00a6d6'];
+  let level = store.get('level', 'facile'), semaine = null;
+
+  function renderMenu(){
+    $('levelOpts').innerHTML = Object.entries(LEVELS).map(([k, l]) =>
+      `<button class="opt ${level === k ? 'sel' : ''}" data-level="${k}"><span class="big">${l.big}</span>${l.label}<small>${l.sub}</small></button>`).join('');
+  }
+  $('levelOpts').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; level = b.dataset.level; store.set('level', level); J.sfx.tick(); renderMenu(); };
+  J.loadSemaine(d => {
+    semaine = d;
+    $('week').textContent = d ? `📝 ${d.titre || 'Mots de la semaine'} · ${d.mots.length} mots` : 'Pas encore de mots : connecte-toi une fois à internet.';
+    $('startBtn').disabled = !d;
+  });
+
+  let st = null;
+  const sylOf = entry => J.syllabes(J.splitArticle(entry).nom, semaine.syllabes);
+
+  function start(){
+    if (!semaine) return;
+    // les mots de plusieurs syllabes d'abord, sinon trop facile
+    const all = J.shuffle(semaine.mots);
+    const words = [...all.filter(w => sylOf(w).length > 1), ...all.filter(w => sylOf(w).length <= 1)].slice(0, 10);
+    st = {words: J.shuffle(words), i: 0, failed: 0, wagons: 0};
+    J.dots($('dots'), st.words.length);
+    $('count').textContent = 0;
+    J.show('play');
+    nextWord();
+  }
+
+  function nextWord(){
+    const entry = st.words[st.i];
+    const {article} = J.splitArticle(entry);
+    st.entry = entry; st.syl = sylOf(entry); st.pos = 0; st.err = 0;
+    const train = $('train');
+    train.classList.remove('leave'); train.style.transition = 'none'; train.style.transform = 'translateX(110%)';
+    let h = `<div class="loco"><span class="sign">${article}</span>🚂</div>`;
+    st.syl.forEach((s, k) => h += `<div class="link"></div><div class="wagon empty" data-k="${k}">${s}</div>`);
+    train.innerHTML = h;
+    requestAnimationFrame(() => requestAnimationFrame(() => { train.style.transition = ''; train.style.transform = ''; }));
+    // wagons à accrocher (+ pièges)
+    let pool = st.syl.map((s, k) => ({s, k}));
+    if (LEVELS[level].decoys){
+      const others = J.shuffle(semaine.mots.filter(w => w !== entry).flatMap(sylOf)).filter(s => !st.syl.includes(s));
+      [...new Set(others)].slice(0, LEVELS[level].decoys).forEach(s => pool.push({s, k: -1}));
+    }
+    pool = J.shuffle(pool);
+    if (pool.length > 1 && pool.every((p, i) => p.k === i)) pool.reverse();
+    $('pool').innerHTML = pool.map((p, i) => `<button class="wagon" style="--w:${COLORS[i % COLORS.length]}" data-s="${p.s}">${p.s}</button>`).join('');
+    J.cur($('dots'), st.i);
+    $('msg').textContent = ''; $('msg').className = 'msg';
+    markNext();
+    J.sfx.choo();
+    setTimeout(() => J.say(entry), 500);
+  }
+  function markNext(){ document.querySelectorAll('#train .wagon.empty').forEach(w => w.classList.toggle('next', +w.dataset.k === st.pos)); }
+
+  $('pool').onclick = e => {
+    const b = e.target.closest('.wagon'); if (!b || !st || b.classList.contains('used') || st.pos >= st.syl.length) return;
+    if (b.dataset.s === st.syl[st.pos]){
+      J.sfx.good();
+      const slot = document.querySelector(`#train .wagon[data-k="${st.pos}"]`);
+      slot.classList.remove('empty', 'next'); slot.style.setProperty('--w', b.style.getPropertyValue('--w')); slot.style.color = '#fff';
+      J.bump(slot, 'hook');
+      b.classList.add('used');
+      st.pos++; st.wagons++; $('count').textContent = st.wagons;
+      markNext();
+      if (st.pos >= st.syl.length) wordDone();
+    } else {
+      J.sfx.bad(); st.err++; J.bump(b, 'shake');
+      $('msg').textContent = st.err >= 2 ? `Le wagon suivant commence par « ${st.syl[st.pos][0]} »` : 'Pas ce wagon-là, écoute bien le mot !';
+      $('msg').className = 'msg bad';
+      J.say(st.entry);
+    }
+  };
+  function wordDone(){
+    const ok = st.err <= 1;
+    if (!ok) st.failed++;
+    J.dot($('dots'), st.i, ok ? 'ok' : 'ko');
+    $('msg').textContent = `${st.syl.join(' - ')} : « ${st.entry} » 🎉`; $('msg').className = 'msg good';
+    J.say(st.entry);
+    setTimeout(() => { J.sfx.choo(); $('train').classList.add('leave'); }, 900);
+    st.i++;
+    const g = st;
+    setTimeout(() => {
+      if (st !== g) return;
+      if (st.i >= st.words.length) J.finish({errors: st.failed, total: st.words.length, extra: `${st.wagons} wagons accrochés`, onAgain: start, onMenu: menu});
+      else nextWord();
+    }, 2500);
+  }
+  function menu(){ st = null; renderMenu(); J.show('menu'); }
+
+  $('sayBtn').onclick = () => st && J.say(st.entry);
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = menu;
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>

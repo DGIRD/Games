@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>La Pêche aux Mots</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#1e90c8}
+  #play{padding:10px 12px;justify-content:flex-start}
+  .wordcard{width:min(1000px,100%);background:#fff;border-radius:22px;padding:10px 12px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center;
+            box-shadow:0 6px 0 rgba(0,0,0,.07)}
+  .slots{display:flex;flex-wrap:wrap;gap:6px;align-items:flex-end;justify-content:center}
+  .slot{min-width:clamp(30px,5.5vw,50px);height:clamp(44px,7.5vw,64px);border-bottom:5px solid var(--ink);font-size:clamp(30px,5.5vw,50px);font-weight:600;
+        display:grid;place-items:center;line-height:1}
+  .slot.next{border-color:var(--orange);background:#fff4e0;border-radius:8px 8px 0 0}
+  .slot.done{color:var(--c)}
+  .slot.sep{border-color:transparent;min-width:12px}
+  .slot.art{border-color:transparent;color:#9aa7bd;margin-right:10px}
+  .sea{position:relative;width:min(1000px,100%);flex:1;min-height:320px;margin-top:12px;border-radius:26px;overflow:hidden;
+       background:linear-gradient(180deg,#5ec8f2 0%,#2a9fd6 45%,#1b6fa8 100%);border:6px solid #fff;box-shadow:0 8px 0 rgba(0,0,0,.1)}
+  .sea::after{content:"";position:absolute;left:0;right:0;bottom:0;height:46px;background:
+      radial-gradient(circle at 10% 100%,#f3d58a 0 40px,transparent 41px),radial-gradient(circle at 45% 100%,#f3d58a 0 55px,transparent 56px),
+      radial-gradient(circle at 85% 100%,#f3d58a 0 45px,transparent 46px);pointer-events:none}
+  .weed{position:absolute;bottom:10px;font-size:46px;pointer-events:none;opacity:.9}
+  .bubble{position:absolute;bottom:-20px;width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.7);animation:rise linear infinite;pointer-events:none}
+  @keyframes rise{to{transform:translateY(-110vh)}}
+  .fish{position:absolute;left:0;top:0;width:clamp(96px,14vw,130px);height:clamp(62px,9vw,84px);cursor:pointer;border:none;background:none;padding:0;will-change:transform}
+  .fish svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+  .fish.left svg{transform:scaleX(-1)}
+  .fish .l{position:absolute;top:50%;left:44%;transform:translate(-50%,-52%);font-size:clamp(32px,4.8vw,44px);font-weight:700;color:#fff;
+           text-shadow:0 2px 0 rgba(0,0,0,.35);pointer-events:none}
+  .fish.left .l{left:56%}
+  .fish.glow svg{filter:drop-shadow(0 0 10px #fff) drop-shadow(0 0 16px #ffe066)}
+  .fish.caught{transition:transform .45s ease-in,opacity .45s;opacity:0}
+  .fish.wrong .l{color:#ffd0d0}
+  #rod{position:absolute;top:-4px;right:20px;font-size:54px;pointer-events:none}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🎣 La Pêche aux Mots</h1>
+  <p class="sub">Écoute le mot, puis pêche les poissons qui portent ses lettres, dans le bon ordre.</p>
+  <div class="card">
+    <h2>Niveau</h2>
+    <div class="opts" id="levelOpts"></div>
+    <div class="week" id="week">Chargement des mots…</div>
+  </div>
+  <button class="go" id="startBtn">🎣 On pêche !</button>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="dots" id="dots"></div>
+    <div class="pill">🐟 <span id="count">0</span></div>
+  </div>
+  <div class="wordcard">
+    <button class="say" id="sayBtn">🔊 Écouter</button>
+    <div class="slots" id="slots"></div>
+  </div>
+  <div class="msg" id="msg"></div>
+  <div class="sea" id="sea"><div id="rod">🎣</div></div>
+</section>
+
+<script src="../commun/jeux.js"></script>
+<script>
+(() => {
+  const {$} = J;
+  const store = J.store('peche');
+  const LEVELS = {
+    facile:   {big:'🐠', label:'Facile',    sub:'que les lettres du mot', fish:5, speed:45, decoys:0},
+    moyen:    {big:'🐟', label:'Moyen',     sub:'quelques lettres pièges', fish:7, speed:60, decoys:.45},
+    difficile:{big:'🦈', label:'Difficile', sub:'pièges : é/è/e, c/ç…', fish:9, speed:80, decoys:.7}
+  };
+  const COLORS = ['#ff7b54','#ffb703','#fb6f92','#8ac926','#9b5de5','#00bbf9','#f15bb5'];
+  const LOOKALIKE = {e:'éèê', 'é':'eèê', 'è':'eéê', 'ê':'eéè', c:'çsk', 'ç':'cs', a:'à', 'à':'a', u:'ù', i:'î', o:'ô', s:'cz', m:'n', n:'m', b:'dp', d:'b', p:'qb', q:'p', g:'j', j:'g', f:'v', v:'f', t:'d'};
+  const ALPHA = 'abcdefghijlmnoprstuv';
+  let level = store.get('level', 'facile'), semaine = null;
+
+  function renderMenu(){
+    $('levelOpts').innerHTML = Object.entries(LEVELS).map(([k, l]) =>
+      `<button class="opt ${level === k ? 'sel' : ''}" data-level="${k}"><span class="big">${l.big}</span>${l.label}<small>${l.sub}</small></button>`).join('');
+  }
+  $('levelOpts').onclick = e => { const b = e.target.closest('[data-level]'); if (!b) return; level = b.dataset.level; store.set('level', level); J.sfx.tick(); renderMenu(); };
+  J.loadSemaine(d => {
+    semaine = d;
+    $('week').textContent = d ? `📝 ${d.titre || 'Mots de la semaine'} · ${d.mots.length} mots` : 'Pas encore de mots : connecte-toi une fois à internet.';
+    $('startBtn').disabled = !d;
+  });
+
+  /* ---------- partie ---------- */
+  let st = null, fishes = [], raf = 0;
+  const isLetter = c => /\p{L}/u.test(c);
+
+  function start(){
+    if (!semaine) return;
+    const words = J.shuffle(semaine.mots).slice(0, 8);
+    st = {words, i: 0, failed: 0, caught: 0, errWord: 0, errLetter: 0};
+    J.dots($('dots'), words.length);
+    $('count').textContent = 0;
+    J.show('play');
+    setupSea();
+    nextWord();
+  }
+
+  function nextWord(){
+    const entry = st.words[st.i];
+    const {article, nom} = J.splitArticle(entry);
+    st.entry = entry; st.chars = [...nom]; st.pos = 0; st.errWord = 0; st.errLetter = 0;
+    let h = article ? `<div class="slot art">${article}</div>` : '';
+    st.chars.forEach((c, k) => h += isLetter(c) ? `<div class="slot" data-k="${k}"></div>` : `<div class="slot sep">${c === ' ' ? '&nbsp;' : c}</div>`);
+    $('slots').innerHTML = h;
+    J.cur($('dots'), st.i);
+    $('msg').textContent = ''; $('msg').className = 'msg';
+    skipSeparators(); markNext();
+    fishes.forEach(f => f.letter = randomLetter());
+    ensureNeeded(true);
+    setTimeout(() => J.say(entry), 300);
+  }
+  function skipSeparators(){ while (st.pos < st.chars.length && !isLetter(st.chars[st.pos])) st.pos++; }
+  function need(){ return st.chars[st.pos]?.toLowerCase(); }
+  function markNext(){ document.querySelectorAll('#slots .slot[data-k]').forEach(s => s.classList.toggle('next', +s.dataset.k === st.pos)); }
+
+  function randomLetter(){
+    const L = LEVELS[level], n = need();
+    const own = st.chars.filter(isLetter).map(c => c.toLowerCase());
+    if (Math.random() < L.decoys){
+      const look = n && LOOKALIKE[n] && Math.random() < .6 ? [...LOOKALIKE[n]] : [...ALPHA];
+      return J.pick(look);
+    }
+    return J.pick(own.slice(st.pos).length ? own.slice(st.pos) : own);
+  }
+  function ensureNeeded(force){
+    const n = need(); if (!n) return;
+    const want = level === 'facile' ? 2 : 1;
+    let have = fishes.filter(f => f.letter === n).length;
+    for (const f of J.shuffle(fishes)){
+      if (have >= want) break;
+      if (f.letter !== n && (force || f.offscreen())){ f.letter = n; have++; }
+    }
+    if (have === 0) J.pick(fishes).letter = n; // jamais bloqué
+    fishes.forEach(f => f.draw());
+  }
+
+  /* ---------- poissons ---------- */
+  function fishSVG(color){
+    return `<svg viewBox="0 0 130 84"><path d="M100 42 L128 16 L124 42 L128 68 Z" fill="${color}" opacity=".85"/>
+      <ellipse cx="58" cy="42" rx="52" ry="36" fill="${color}"/>
+      <path d="M40 8 Q60 -6 78 10" fill="${color}" opacity=".85"/>
+      <circle cx="22" cy="34" r="7" fill="#fff"/><circle cx="20" cy="34" r="3.5" fill="#23324a"/>
+      <path d="M8 48 Q14 52 20 48" stroke="#23324a" stroke-width="3" fill="none" stroke-linecap="round"/></svg><span class="l"></span>`;
+  }
+  function setupSea(){
+    cancelAnimationFrame(raf);
+    const sea = $('sea');
+    sea.querySelectorAll('.fish,.bubble,.weed').forEach(e => e.remove());
+    ['🌿','🪸','🌿','🐚'].forEach((w, i) => { const d = document.createElement('div'); d.className = 'weed'; d.textContent = w; d.style.left = (8 + i * 26) + '%'; sea.appendChild(d); });
+    for (let i = 0; i < 8; i++){ const b = document.createElement('div'); b.className = 'bubble'; b.style.left = Math.random() * 100 + '%'; b.style.animationDuration = 6 + Math.random() * 6 + 's'; b.style.animationDelay = -Math.random() * 10 + 's'; sea.appendChild(b); }
+    const W = sea.clientWidth, H = sea.clientHeight, L = LEVELS[level];
+    fishes = [];
+    for (let i = 0; i < L.fish; i++){
+      const el = document.createElement('button'); el.className = 'fish';
+      el.innerHTML = fishSVG(COLORS[i % COLORS.length]);
+      sea.appendChild(el);
+      const f = {el, letter: 'a', x: Math.random() * W, y: 0, dir: Math.random() < .5 ? 1 : -1, sp: L.speed * (.7 + Math.random() * .6), ph: Math.random() * 6, lane: i,
+        offscreen(){ return this.x < -this.el.offsetWidth * .6 || this.x > W - this.el.offsetWidth * .4; },
+        draw(){ this.el.querySelector('.l').textContent = this.letter; this.el.classList.toggle('left', this.dir > 0); }};
+      el.onclick = () => tapFish(f);
+      fishes.push(f);
+    }
+    layoutLanes();
+    let last = performance.now();
+    const loop = now => {
+      const dt = Math.min(.05, (now - last) / 1000); last = now;
+      const W = sea.clientWidth;
+      fishes.forEach(f => {
+        if (f.busy) return;
+        const fw = f.el.offsetWidth;
+        f.x += f.dir * f.sp * dt; f.ph += dt * 2;
+        if (f.x > W + 10 || f.x < -fw - 10){
+          f.dir = -f.dir; f.sp = LEVELS[level].speed * (.7 + Math.random() * .6);
+          f.x = f.dir > 0 ? -fw : W; f.letter = randomLetter(); f.el.classList.remove('glow'); f.draw(); ensureNeeded(false);
+        }
+        f.el.style.transform = `translate(${f.x}px, ${f.y + Math.sin(f.ph) * 8}px)`;
+      });
+      raf = requestAnimationFrame(loop);
+    };
+    raf = requestAnimationFrame(loop);
+  }
+  function layoutLanes(){
+    const H = $('sea').clientHeight, n = fishes.length;
+    const fh = fishes[0]?.el.offsetHeight || 70, top = 60, usable = Math.max(1, H - top - fh - 50);
+    J.shuffle(fishes).forEach((f, i) => f.y = top + usable * (n === 1 ? .5 : i / (n - 1)));
+  }
+  window.addEventListener('resize', () => { if (fishes.length) layoutLanes(); });
+
+  function tapFish(f){
+    if (!st || f.busy || st.pos >= st.chars.length) return;
+    if (f.letter === need()){
+      f.busy = true; J.sfx.good();
+      const slot = document.querySelector(`#slots .slot[data-k="${st.pos}"]`);
+      slot.textContent = st.chars[st.pos]; slot.classList.add('done'); J.bump(slot, 'popin');
+      f.el.classList.add('caught'); f.el.style.transform += ' translateY(-260px) scale(.4)';
+      st.caught++; $('count').textContent = st.caught;
+      fishes.forEach(x => x.el.classList.remove('glow'));
+      st.pos++; st.errLetter = 0; skipSeparators(); markNext();
+      setTimeout(() => {
+        f.el.classList.remove('caught'); f.busy = false; f.dir = Math.random() < .5 ? 1 : -1;
+        f.x = f.dir > 0 ? -f.el.offsetWidth : $('sea').clientWidth; f.letter = randomLetter(); f.draw();
+        ensureNeeded(false);
+      }, 500);
+      if (st.pos >= st.chars.length) return wordDone();
+      ensureNeeded(false);
+    } else {
+      J.sfx.bad(); st.errWord++; st.errLetter++;
+      J.bump(f.el, 'shake');
+      $('msg').textContent = `Ce poisson porte « ${f.letter} ». Cherche la lettre suivante !`; $('msg').className = 'msg bad';
+      if (st.errLetter >= 2){ ensureNeeded(true); fishes.filter(x => x.letter === need()).forEach(x => x.el.classList.add('glow')); }
+    }
+  }
+  function wordDone(){
+    const ok = st.errWord <= 2;
+    if (!ok) st.failed++;
+    J.dot($('dots'), st.i, ok ? 'ok' : 'ko');
+    $('msg').textContent = ok ? `Bravo ! Tu as pêché « ${st.entry} » 🎉` : `Tu as trouvé « ${st.entry} » !`; $('msg').className = 'msg good';
+    J.say(st.entry); J.confetti();
+    st.i++;
+    const g = st;
+    setTimeout(() => {
+      if (st !== g) return;
+      if (st.i >= st.words.length){ cancelAnimationFrame(raf); J.finish({errors: st.failed, total: st.words.length, extra: `${st.caught} poissons pêchés`, onAgain: start, onMenu: menu}); }
+      else nextWord();
+    }, 2200);
+  }
+  function menu(){ cancelAnimationFrame(raf); st = null; renderMenu(); J.show('menu'); }
+
+  $('sayBtn').onclick = () => st && J.say(st.entry);
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = menu;
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Le Bon Choix</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#bfe6ff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#9b5de5}
+  #play{padding:10px 12px;justify-content:flex-start}
+  .stage{width:min(900px,100%);display:flex;flex-direction:column;align-items:center;gap:14px;flex:1;justify-content:center}
+  .balloon{font-size:60px;line-height:1;transition:transform .2s linear;transform-origin:50% 90%;height:120px;display:grid;place-items:end center}
+  .balloon.popped{animation:popin .3s}
+  .sentence{background:#fff;border-radius:24px;padding:22px 20px;width:100%;text-align:center;font-size:clamp(28px,5vw,46px);font-weight:500;line-height:1.35;
+            box-shadow:0 8px 0 rgba(0,0,0,.07)}
+  .sentence.word{font-size:clamp(40px,8vw,72px);font-weight:600;letter-spacing:2px}
+  .blank{display:inline-block;min-width:2.2em;border-bottom:5px solid var(--c);color:var(--c);font-weight:700;text-align:center;padding:0 .15em}
+  .sentence.word .blank{min-width:1em}
+  .blank.good{color:var(--green);border-color:var(--green)} .blank.bad{color:var(--red);border-color:var(--red)}
+  .choices{display:flex;gap:18px;flex-wrap:wrap;justify-content:center}
+  .choice{min-width:clamp(120px,20vw,170px);font-size:clamp(40px,7vw,60px);font-weight:700;border:none;border-radius:24px;padding:10px 24px;background:#fff;
+          box-shadow:0 8px 0 var(--c);cursor:pointer;color:var(--ink)}
+  .choice:active{transform:translateY(6px);box-shadow:0 2px 0 var(--c)}
+  .choice.good{background:var(--green);color:#fff;box-shadow:0 8px 0 #1f9257}
+  .choice.bad{background:var(--red);color:#fff;box-shadow:0 8px 0 #c63d42}
+  .rule{background:#fff8d6;border:3px solid #f2d35b;border-radius:18px;padding:10px 16px;font-size:clamp(17px,2.6vw,22px);max-width:760px;text-align:center;display:none}
+  .rule.on{display:block}
+  .next{display:none}
+  .tag{display:inline-block;background:var(--yellow);border-radius:999px;font-size:13px;font-weight:600;padding:1px 8px;margin-top:4px}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🎯 Le Bon Choix</h1>
+  <p class="sub">Une phrase a un trou : choisis le bon mot avant que le ballon n'éclate !</p>
+  <div class="card">
+    <h2>1. Quelle règle ?</h2>
+    <div class="opts" id="ruleOpts"></div>
+  </div>
+  <div class="card">
+    <h2>2. Le ballon</h2>
+    <div class="opts" id="speedOpts"></div>
+  </div>
+  <button class="go" id="startBtn">🎈 C'est parti !</button>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="dots" id="dots"></div>
+    <button class="say" id="sayBtn" style="padding:5px 14px">🔊</button>
+  </div>
+  <div class="stage">
+    <div class="balloon" id="balloon">🎈</div>
+    <div class="sentence" id="sentence"></div>
+    <div class="choices" id="choices"></div>
+    <div class="msg" id="msg"></div>
+    <div class="rule" id="rule"></div>
+    <button class="go next" id="nextBtn">Suivant ▶</button>
+  </div>
+</section>
+
+<script src="../commun/jeux.js"></script>
+<script>
+(() => {
+  const {$} = J;
+  const store = J.store('bonchoix');
+  // Chaque phrase : [texte avec ___ ou _ (dans un mot), bonne réponse]
+  const RULES = {
+    'a-à': {label:'a ou à', choix:['a','à'],
+      rappel:'On écrit <b>a</b> (verbe avoir) quand on peut dire <b>avait</b>. Sinon, c\'est le petit mot <b>à</b>.',
+      phrases:[['Léo ___ un chat roux.','a'],['Je vais ___ l\'école.','à'],['Maman ___ peint la porte.','a'],['Il joue ___ la balle.','à'],
+        ['Ma sœur ___ six ans.','a'],['Nous allons ___ la piscine.','à'],['Le chien ___ faim.','a'],['C\'est ___ toi de jouer !','à'],
+        ['Papa ___ acheté du pain.','a'],['J\'habite ___ Paris.','à'],['Elle ___ une robe bleue.','a'],['Il a mal ___ la tête.','à'],
+        ['Tom ___ perdu sa gomme.','a'],['On mange ___ midi.','à'],['Il y ___ un oiseau dans l\'arbre.','a'],['Van Gogh ___ peint ce tableau.','a'],
+        ['Il veut l\'offrir ___ sa sœur.','à']]},
+    'et-est': {label:'et ou est', choix:['et','est'],
+      rappel:'On écrit <b>est</b> (verbe être) quand on peut dire <b>était</b>. On écrit <b>et</b> quand on peut dire <b>et puis</b>.',
+      phrases:[['Le ciel ___ bleu.','est'],['J\'ai un chat ___ un chien.','et'],['Ma maison ___ grande.','est'],['Lucie ___ Paul jouent au ballon.','et'],
+        ['Il ___ huit heures.','est'],['Je mange une pomme ___ une banane.','et'],['Le gâteau ___ délicieux.','est'],['Il fait froid ___ il pleut.','et'],
+        ['Papa ___ dans le jardin.','est'],['Le lapin ___ rapide.','est'],['Du pain ___ du fromage.','et'],['Où ___ mon cartable ?','est']]},
+    'son-sont': {label:'son ou sont', choix:['son','sont'],
+      rappel:'On écrit <b>sont</b> (verbe être) quand on peut dire <b>étaient</b>. Sinon, c\'est <b>son</b> (le sien).',
+      phrases:[['Les enfants ___ dans la cour.','sont'],['Léa range ___ cahier.','son'],['Mes amis ___ gentils.','sont'],['Il promène ___ chien.','son'],
+        ['Les fleurs ___ jolies.','sont'],['Tom a perdu ___ bonnet.','son'],['Ils ___ en retard.','sont'],['Elle prend ___ vélo.','son'],
+        ['Les pommes ___ rouges.','sont'],['Le chat boit ___ lait.','son']]},
+    'on-ont': {label:'on ou ont', choix:['on','ont'],
+      rappel:'On écrit <b>ont</b> (verbe avoir) quand on peut dire <b>avaient</b>. On écrit <b>on</b> quand on peut dire <b>il</b>.',
+      phrases:[['Ils ___ un grand jardin.','ont'],['___ va au parc ?','on'],['Mes parents ___ une voiture rouge.','ont'],['Le soir, ___ regarde un film.','on'],
+        ['Les élèves ___ fini leur travail.','ont'],['À la récré, ___ joue à chat.','on'],['Ils ___ peur du loup.','ont'],['Demain, ___ part en vacances.','on'],
+        ['Les oiseaux ___ chanté.','ont'],['___ mange à midi.','on']]},
+    'ou-où': {label:'ou ou où', choix:['ou','où'],
+      rappel:'On écrit <b>ou</b> quand on peut dire <b>ou bien</b>. On écrit <b>où</b> quand on parle d\'un lieu.',
+      phrases:[['Tu veux du lait ___ du jus ?','ou'],['___ est ton manteau ?','où'],['Je ne sais pas ___ il habite.','où'],['Rouge ___ bleu ?','ou'],
+        ['Le parc ___ nous jouons est grand.','où'],['Tu viens à pied ___ à vélo ?','ou'],['___ vas-tu ?','où'],['Une pomme ___ une poire ?','ou'],
+        ['La ville ___ j\'habite est belle.','où'],['Ce soir ___ demain ?','ou']]},
+    'c-ç': {label:'c ou ç', choix:['c','ç'], mots:true,
+      rappel:'Pour faire le son (s) : devant <b>e</b> et <b>i</b>, on écrit <b>c</b> (le centre). Devant <b>a</b>, <b>o</b> et <b>u</b>, on écrit <b>ç</b> (la leçon).',
+      phrases:[['un gar_on','ç'],['une le_on','ç'],['une fa_on','ç'],['fran_ais','ç'],['un gla_on','ç'],['un ma_on','ç'],['la balan_oire','ç'],
+        ['j\'ai re_u','ç'],['un hame_on','ç'],['une fa_ade','ç'],['le _entre','c'],['mer_i','c'],['une _erise','c'],['la gla_e','c'],['un pou_e','c'],
+        ['i_i','c'],['la pla_e','c'],['un _inéma','c'],['un _itron','c'],['un exer_ice','c'],['décembre'.replace('c','_'),'c']]},
+    'é-er': {label:'é ou er', choix:['é','er'], mots:false,
+      rappel:'Remplace par <b>mordre</b> : si tu dis « mordre », écris <b>er</b> (je vais jouer → je vais mordre). Si tu dis « mordu », écris <b>é</b> (il a mangé → il a mordu).',
+      phrases:[['Je vais jou___ dehors.','er'],['Il a mang___ une pomme.','é'],['Tu dois rang___ ta chambre.','er'],['Nous avons chant___.','é'],
+        ['Elle aime dans___.','er'],['J\'ai lav___ mes mains.','é'],['Il faut travaill___.','er'],['Papa a cuisin___ une tarte.','é'],
+        ['Je veux regard___ un film.','er'],['Tu as gagn___ !','é']]}
+  };
+  const SPEEDS = {
+    calme: {big:'🐢', label:'Tranquille', sub:'pas de chrono', sec:0},
+    normal:{big:'🎈', label:'Normal', sub:'12 secondes', sec:12},
+    rapide:{big:'🚀', label:'Rapide', sub:'7 secondes', sec:7}
+  };
+  let rule = store.get('rule', null), speed = store.get('speed', 'normal'), weekRule = null;
+
+  function renderMenu(){
+    $('ruleOpts').innerHTML = Object.entries(RULES).map(([k, r]) =>
+      `<button class="opt ${rule === k ? 'sel' : ''}" data-rule="${k}">${r.label}${k === weekRule ? '<br><span class="tag">⭐ cette semaine</span>' : ''}</button>`).join('');
+    $('speedOpts').innerHTML = Object.entries(SPEEDS).map(([k, s]) =>
+      `<button class="opt ${speed === k ? 'sel' : ''}" data-speed="${k}"><span class="big">${s.big}</span>${s.label}<small>${s.sub}</small></button>`).join('');
+  }
+  document.querySelector('#menu').addEventListener('click', e => {
+    const b = e.target.closest('[data-rule],[data-speed]'); if (!b) return;
+    if (b.dataset.rule){ rule = b.dataset.rule; store.set('rule', rule); }
+    if (b.dataset.speed){ speed = b.dataset.speed; store.set('speed', speed); }
+    J.sfx.tick(); renderMenu();
+  });
+  // La règle de la semaine vient de pendu/dictee.json (champ "regle"), et on peut y ajouter des phrases perso.
+  J.loadSemaine(d => {
+    if (d && d.regle && RULES[d.regle]){
+      weekRule = d.regle;
+      if (Array.isArray(d.phrases) && d.phrases.length){
+        const extra = d.phrases.filter(p => Array.isArray(p) && RULES[weekRule].choix.includes(p[1]));
+        RULES[weekRule].phrases = [...RULES[weekRule].phrases.filter(p => !extra.some(x => x[0] === p[0])), ...extra];
+      }
+      if (store.get('weekSeen', '') !== d.titre + d.regle){ rule = weekRule; store.set('weekSeen', d.titre + d.regle); store.set('rule', rule); }
+    }
+    renderMenu();
+  });
+  if (!rule) rule = 'a-à';
+
+  /* ---------- partie ---------- */
+  let st = null, timer = 0;
+  const N = 10;
+  function start(){
+    const R = RULES[rule];
+    st = {R, list: J.shuffle(R.phrases).slice(0, N), i: 0, errors: 0};
+    J.dots($('dots'), st.list.length);
+    J.show('play');
+    ask();
+  }
+  function fill(p, ans){
+    const [txt] = p;
+    const atStart = /^_/.test(txt);
+    const shown = atStart ? ans[0].toUpperCase() + ans.slice(1) : ans;
+    return txt.replace(/_+/, shown);
+  }
+  function ask(){
+    const p = st.list[st.i], R = st.R;
+    st.answered = false;
+    const atStart = /^_/.test(p[0]);
+    const html = p[0].replace(/_+/, `<span class="blank" id="blank">${R.mots ? '?' : '&nbsp;'}</span>`);
+    $('sentence').className = 'sentence' + (R.mots ? ' word' : '');
+    $('sentence').innerHTML = html;
+    $('choices').innerHTML = R.choix.map(c => `<button class="choice" data-c="${c}">${atStart ? c[0].toUpperCase() + c.slice(1) : c}</button>`).join('');
+    $('msg').textContent = ''; $('msg').className = 'msg';
+    $('rule').classList.remove('on'); $('nextBtn').style.display = 'none';
+    J.cur($('dots'), st.i);
+    startBalloon();
+  }
+  function startBalloon(){
+    clearInterval(timer);
+    const b = $('balloon'); b.textContent = '🎈'; b.style.transform = 'scale(.6)';
+    const sec = SPEEDS[speed].sec;
+    if (!sec){ b.style.transform = 'scale(1)'; return; }
+    const t0 = performance.now();
+    timer = setInterval(() => {
+      const p = (performance.now() - t0) / (sec * 1000);
+      b.style.transform = `scale(${.6 + p * 1.3})`;
+      if (p >= .75 && !b.dataset.warn){ b.dataset.warn = 1; J.tone(500, .08, 'triangle', 0, .06); }
+      if (p >= 1){ clearInterval(timer); delete b.dataset.warn; b.textContent = '💥'; J.bump(b, 'popped'); J.sfx.pop(); answer(null); }
+    }, 50);
+  }
+  function answer(c){
+    if (!st || st.answered) return;
+    st.answered = true; clearInterval(timer); delete $('balloon').dataset.warn;
+    const p = st.list[st.i], good = c === p[1];
+    const atStart = /^_/.test(p[0]);
+    const blank = $('blank');
+    blank.textContent = atStart ? p[1][0].toUpperCase() + p[1].slice(1) : p[1];
+    blank.className = 'blank ' + (good ? 'good' : 'bad');
+    document.querySelectorAll('.choice').forEach(b => {
+      if (b.dataset.c === p[1]) b.classList.add('good');
+      else if (b.dataset.c === c) b.classList.add('bad');
+    });
+    if (good){
+      J.sfx.good(); J.dot($('dots'), st.i, 'ok');
+      $('msg').textContent = J.pick(['Bravo !','Super !','Exact !','Bien vu !','Champion !']); $('msg').className = 'msg good';
+      if (SPEEDS[speed].sec) $('balloon').textContent = '🎉';
+      { const g = st; setTimeout(() => st === g && next(), 1100); }
+    } else {
+      st.errors++; if (c) J.sfx.bad();
+      J.dot($('dots'), st.i, 'ko');
+      $('msg').textContent = c ? `Non, ici il fallait « ${p[1]} »` : `Le ballon a éclaté ! Il fallait « ${p[1]} »`; $('msg').className = 'msg bad';
+      $('rule').innerHTML = '💡 ' + st.R.rappel; $('rule').classList.add('on');
+      $('nextBtn').style.display = 'block';
+    }
+    J.say(fill(p, p[1]), .9);
+  }
+  function next(){
+    if (!st) return;
+    st.i++;
+    if (st.i >= st.list.length) J.finish({errors: st.errors, total: st.list.length, extra: st.R.label, onAgain: start, onMenu: menu});
+    else ask();
+  }
+  function menu(){ clearInterval(timer); st = null; renderMenu(); J.show('menu'); }
+
+  $('choices').onclick = e => { const b = e.target.closest('[data-c]'); if (b) answer(b.dataset.c); };
+  $('nextBtn').onclick = next;
+  $('sayBtn').onclick = () => { if (!st) return; const p = st.list[st.i]; J.say(fill(p, p[1]), .9); }; // les deux choix se prononcent pareil : lire la phrase ne donne pas la réponse
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = menu;
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>
