@@ -2,6 +2,11 @@
   "titre": "Semaine du 30 novembre · L'école",
   "regle": "c-ç",
   "mots": [
-    "une école", "une année", "un élève", "un garçon", "une fille", "travailler", "apercevoir", "français", "voici", "devant", "ici", "dans"
-  ]
+    "un maitre", "une maitresse", "une école", "une année", "un élève", "un garçon", "une fille",
+    "le centre", "le tableau", "une leçon",
+    "travailler", "écrire", "apercevoir", "avancer",
+    "français",
+    "voici", "aujourd'hui", "devant", "ici", "dans", "pour"
+  ],
+  "syllabes": { "aujourd'hui": "au-jour-d'hui" }
 }

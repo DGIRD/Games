@@ -1,5 +1,5 @@
 // Cache hors-ligne du portail Mes Jeux
-const CACHE = "jeux-v5";
+const CACHE = "jeux-v6";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./pendu/", "./pendu/index.html", "./pendu/dictee.json",
