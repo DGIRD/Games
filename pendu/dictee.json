@@ -1,14 +1,9 @@
 {
-  "titre": "Semaine du 30 novembre · L'école",
-  "regle": "c-ç",
+  "titre": "CE2 · Les émotions",
+  "regle": "ce-se",
   "mots": [
-    "un maitre", "une maitresse", "une école", "une année", "un élève", "un garçon", "une fille",
-    "le centre", "le tableau", "une leçon",
-    "travailler", "écrire", "apercevoir", "avancer",
-    "français",
-    "voici", "aujourd'hui", "devant", "ici", "dans", "pour"
+    "un pont", "un personnage", "les mains", "une émotion", "la peur", "la surprise", "le paysage", "sembler", "crier", "seul", "fort"
   ],
-  "syllabes": { "aujourd'hui": "au-jour-d'hui" },
   "cp": {
     "titre": "Semaine du 30 novembre · CP",
     "mots": ["papa", "maman", "c'est", "Lucie", "avec", "un bébé", "le père", "la mère", "la maison", "et", "à", "au", "ou"]
