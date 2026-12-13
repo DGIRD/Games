@@ -6,7 +6,7 @@ Portail de jeux pour enfants, pensé pour tablette. Il s'installe comme une appl
 - **🎈 Le Pendu des Ballons** (`pendu/`) : jeu du pendu, 3 niveaux + mode Dictée.
 - **🎣 La Pêche aux Mots** (`peche-aux-mots/`) : la tablette dit le mot, on pêche les poissons-lettres dans l'ordre (pièges é/è/e, c/ç aux niveaux supérieurs).
 - **🚂 Le Train des Syllabes** (`train-des-syllabes/`) : accrocher les wagons-syllabes dans l'ordre (é-co-le), avec wagons pièges en difficile.
-- **🎯 Le Bon Choix** (`bon-choix/`) : phrase à trou, choisir avant que le ballon éclate. Règles : a/à, et/est, son/sont, on/ont, ou/où, c/ç, ce/se, é/er.
+- **🎯 Le Bon Choix** (`bon-choix/`) : phrase à trou, choisir avant que le ballon éclate. Règles : a/à, et/est, son/sont, on/ont, ou/où, c/ç, g/gu, ce/se, é/er.
 - **🧩 Le Bon Article** (`bon-article/`) : glisser le, la, un ou une devant les noms de la semaine (+ une réserve d'autres noms).
 
 **Calcul et logique**
@@ -40,7 +40,7 @@ Tout est dans `pendu/dictee.json` :
 
 - `mots` : la liste CE2 (avec l'article pour les noms). Ne garder que les mots surlignés du cahier.
 - `cp` : la liste CP (tous les mots de la feuille). Le Pendu a deux boutons Dictée CE2 / Dictée CP ; les autres jeux de mots ont un choix « Mots du CE2 / Mots du CP ».
-- `regle` (facultatif) : la règle mise en avant dans Le Bon Choix (`a-à`, `et-est`, `son-sont`, `on-ont`, `ou-où`, `c-ç`, `ce-se`, `é-er`).
+- `regle` (facultatif) : la règle mise en avant dans Le Bon Choix (`a-à`, `et-est`, `son-sont`, `on-ont`, `ou-où`, `c-ç`, `g-gu`, `ce-se`, `é-er`).
 - `syllabes` (facultatif) : pour corriger un découpage automatique.
 - `phrases` (facultatif) : phrases en plus pour la règle de la semaine (`___` ou `_` marque le trou).
 
