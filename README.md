@@ -23,7 +23,7 @@ Portail de jeux pour enfants, pensé pour tablette. Il s'installe comme une appl
 
 Une tablette où le Pendu était déjà installé ouvre directement le portail, rien à réinstaller.
 **Pour s'amuser**
-- **🐴 Le Poney Club** (`poney/`) : on crée son poney (nom, robe, crinière, taches), on fait une course d'obstacles pour ramasser des carottes, puis à l'écurie on le brosse, le nourrit et on lui achète des accessoires (ruban, selle, couronne, corne de licorne, ailes…). Tout est gardé sur la tablette.
+- **🐴 Le Poney Club** (`poney/`) : chaque joueur a son profil et son poney (nom, robe, crinière, marques). Mode animal virtuel : faim, soif, propreté, litière, fers, santé et moral baissent avec le temps réel ; on donne foin, granulés, eau, on brosse, on douche, on ramasse le crottin, on va au pré, on appelle le vétérinaire (température, cœur, médicament, vaccin tous les 7 jours) et le maréchal-ferrant (curer et ferrer les 4 sabots). La course d'obstacles rapporte des carottes pour les friandises et la sellerie. Dessins dans `poney/poney-dessin.js`.
 
 ## Mots de la semaine
 

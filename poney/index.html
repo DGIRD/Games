@@ -7,72 +7,102 @@
 <link rel="manifest" href="../manifest.webmanifest">
 <link rel="icon" href="../icon-192.png">
 <link rel="apple-touch-icon" href="../apple-touch-icon.png">
-<meta name="theme-color" content="#bfe6ff">
+<meta name="theme-color" content="#ffd9ec">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../commun/jeux.css">
 <style>
   :root{--c:#e5679a; --bg:linear-gradient(180deg,#ffd9ec 0%,#fff0f7 55%,#d9f2c4 100%)}
-  .ponycanvas{display:block;width:min(420px,90vw);height:min(300px,64vw);margin:0 auto}
-  .big3{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;width:min(760px,100%);margin-bottom:12px}
-  .bigbtn{border:none;border-radius:24px;padding:16px 10px;background:#fff;box-shadow:0 7px 0 var(--k,#e5679a);cursor:pointer;font-weight:700;font-size:clamp(21px,3vw,26px)}
-  .bigbtn .e{font-size:48px;display:block;line-height:1.1}
-  .bigbtn small{display:block;font-weight:400;font-size:16px;color:var(--muted)}
+  .ponycanvas{display:block;width:min(440px,90vw);height:min(300px,62vw);margin:0 auto}
+  .big3{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;width:min(820px,100%);margin-bottom:12px}
+  .bigbtn{position:relative;border:none;border-radius:24px;padding:14px 10px;background:#fff;box-shadow:0 7px 0 var(--k,#e5679a);cursor:pointer;font-weight:700;font-size:clamp(20px,2.8vw,24px)}
+  .bigbtn .e{font-size:44px;display:block;line-height:1.1}
+  .bigbtn small{display:block;font-weight:400;font-size:15px;color:var(--muted)}
   .bigbtn:active{transform:translateY(5px);box-shadow:0 2px 0 var(--k,#e5679a)}
-  .namebar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:6px}
-  .namebar .n{font-size:clamp(26px,4vw,34px);font-weight:700}
+  .bigbtn .badge{position:absolute;top:-8px;right:-6px;background:var(--red);color:#fff;border-radius:999px;font-size:15px;padding:2px 9px;box-shadow:0 3px 0 rgba(0,0,0,.15)}
+  .namebar{display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;margin-bottom:4px}
+  .namebar .n{font-size:clamp(24px,4vw,32px);font-weight:700;text-align:center}
   .carrots{background:#fff;border-radius:999px;padding:4px 14px;font-weight:700;font-size:20px;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+  .alerts{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:4px 0 12px;min-height:34px;max-width:820px}
+  .alert{background:#fff;border:3px solid #ffb3b3;border-radius:999px;padding:3px 12px;font-weight:600;font-size:17px}
+  .alert.ok{border-color:#b8e9c9}
+  .players{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;width:min(900px,100%)}
+  .player{position:relative;background:#fff;border-radius:24px;padding:10px 10px 14px;border:none;cursor:pointer;box-shadow:0 7px 0 #e5679a,0 12px 22px rgba(0,0,0,.08);text-align:center}
+  .player canvas{width:100%;height:150px;display:block}
+  .player .pn{font-size:24px;font-weight:700}
+  .player .pp{font-size:16px;color:var(--muted)}
+  .player .edit{position:absolute;top:8px;right:8px;border:none;background:#f3f6fb;border-radius:999px;font-size:18px;padding:4px 9px;cursor:pointer;z-index:1}
+  .player.add{display:grid;place-items:center;min-height:220px;font-size:22px;font-weight:700;color:var(--c);border:4px dashed #f3b6cf;box-shadow:none;background:rgba(255,255,255,.6)}
+  .player.add .e{font-size:60px;display:block}
+  .avatars{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+  .av{font-size:36px;width:62px;height:62px;border-radius:50%;border:3px solid #e6ecf5;background:#f6f9fd;cursor:pointer}
+  .av.sel{border-color:var(--c);background:#ffe3f0}
   .swatches{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
   .sw{width:52px;height:52px;border-radius:50%;border:4px solid #fff;box-shadow:0 0 0 2px #cfd8e6;cursor:pointer}
   .sw.sel{box-shadow:0 0 0 4px var(--c)}
   input.name{font:inherit;font-size:24px;border:3px solid #dfe7f2;border-radius:16px;padding:8px 14px;width:min(320px,100%);text-align:center}
   .chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:8px}
   .chip{border:2px solid #dfe7f2;background:#f6f9fd;border-radius:999px;padding:4px 12px;font-size:17px;cursor:pointer}
-  /* course */
+  .danger{background:#fff;color:var(--red);border:3px solid #ffc9c9;border-radius:16px;font-weight:700;font-size:18px;padding:8px 18px;cursor:pointer}
   #run{padding:0;justify-content:flex-start}
   #run .topbar{position:absolute;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;width:min(1000px,96%)}
   #game{position:fixed;inset:0;width:100vw;height:100dvh;touch-action:none}
-  .hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;background:rgba(255,255,255,.85);border-radius:999px;padding:6px 16px;font-size:19px;font-weight:600}
-  /* écurie */
-  #stable{justify-content:flex-start}
-  .stablebox{position:relative;width:min(620px,96vw);background:linear-gradient(180deg,#f7e3c4 0%,#f0d3a6 70%,#d9b47c 70%);border-radius:28px;border:8px solid #9c6b3c;overflow:hidden;touch-action:none}
-  .stablebox canvas{display:block;width:100%;height:auto}
-  .meter{width:min(620px,96vw);display:flex;align-items:center;gap:10px;margin:10px 0;font-weight:600;font-size:20px}
-  .bar{flex:1;height:22px;background:#fff;border-radius:999px;overflow:hidden;box-shadow:inset 0 2px 4px rgba(0,0,0,.1)}
-  .bar i{display:block;height:100%;width:50%;background:linear-gradient(90deg,#ff9fc8,#e5679a);border-radius:999px;transition:width .3s}
-  .tools{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;margin:6px 0 10px}
-  .tool{border:none;background:#fff;border-radius:20px;padding:10px 16px;font-weight:700;font-size:20px;box-shadow:0 5px 0 #d4a6bd;cursor:pointer}
+  .hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);z-index:5;background:rgba(255,255,255,.88);border-radius:999px;padding:6px 16px;font-size:19px;font-weight:600;white-space:nowrap}
+  #endcard{position:fixed;inset:0;display:none;place-items:center;background:rgba(43,58,85,.35);z-index:20;padding:16px}
+  #endcard.on{display:grid}
+  #stable{justify-content:flex-start;padding-top:10px}
+  .needs{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px 12px;width:min(900px,100%);background:#fff;border-radius:20px;padding:8px 12px;box-shadow:0 5px 0 rgba(0,0,0,.06);margin-bottom:8px}
+  .need{display:flex;align-items:center;gap:6px;font-size:15px;font-weight:600}
+  .need .ic{font-size:20px}
+  .need .bar{flex:1;height:14px;background:#eef2f7;border-radius:999px;overflow:hidden;min-width:30px}
+  .need .bar i{display:block;height:100%;border-radius:999px;transition:width .4s,background .4s}
+  .stagebox{position:relative;width:min(900px,100%);border-radius:24px;border:7px solid #6b3f1d;overflow:hidden;touch-action:none;box-shadow:0 8px 0 rgba(0,0,0,.12)}
+  .stagebox canvas{display:block;width:100%;height:min(50vh,440px)}
+  .tools{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;width:min(900px,100%);margin-top:10px}
+  .tool{border:none;background:#fff;border-radius:18px;padding:6px 4px 8px;font-weight:600;font-size:15px;box-shadow:0 5px 0 #e7c3d5;cursor:pointer;line-height:1.1}
+  .tool .e{font-size:30px;display:block}
+  .tool small{display:block;font-weight:400;font-size:12px;color:var(--muted)}
   .tool.sel{background:#ffe3f0;box-shadow:0 5px 0 var(--c)}
-  .shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;width:min(760px,100%)}
+  .tool.pro{box-shadow:0 5px 0 #7fb8ff}
+  .steps{display:none;width:min(900px,100%);margin-top:10px;background:#fff;border-radius:22px;padding:12px 16px;box-shadow:0 6px 0 #7fb8ff;text-align:center}
+  .steps.on{display:block}
+  .steps .who{font-size:44px;line-height:1}
+  .steps .txt{font-size:clamp(20px,3vw,26px);font-weight:600;margin:6px 0}
+  .steps .sub2{font-size:17px;color:var(--muted);min-height:1.3em}
+  .steps .go{margin:8px 0 2px}
+  .stableMsg{min-height:1.4em;font-size:clamp(18px,2.6vw,23px);font-weight:600;text-align:center;margin:8px 0 0}
+  .stableMsg.good{color:var(--green)} .stableMsg.bad{color:var(--red)}
+  .shop{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;width:min(820px,100%)}
   .item{border:3px solid #f1d9e6;background:#fff;border-radius:18px;padding:8px;text-align:center;cursor:pointer;font-weight:600;font-size:17px}
   .item .e{font-size:38px;display:block}
   .item.owned{border-color:var(--green)} .item.worn{background:#e7f8ee}
   .item.locked{opacity:.6}
-  #endcard{position:fixed;inset:0;display:none;place-items:center;background:rgba(43,58,85,.35);z-index:20;padding:16px}
-  #endcard.on{display:grid}
 </style>
 </head>
 <body>
 
-<!-- Accueil -->
-<section id="menu" class="screen on">
+<section id="who" class="screen on">
   <a class="back-portal" href="../">◀ Jeux</a>
   <h1>🐴 Le Poney Club</h1>
-  <div class="namebar"><span class="n" id="ponyName">Caramel</span><span class="carrots">🥕 <span id="carrotCount">0</span></span></div>
-  <canvas class="ponycanvas" id="menuPony" width="420" height="300"></canvas>
-  <div class="big3">
-    <button class="bigbtn" style="--k:#3a86ff" id="goRun"><span class="e">🏇</span>La course d'obstacles<small>saute les barrières, ramasse les carottes</small></button>
-    <button class="bigbtn" style="--k:#c77d3a" id="goStable"><span class="e">🏠</span>L'écurie<small>brosse, nourris et habille ton poney</small></button>
-    <button class="bigbtn" style="--k:#9b5de5" id="goCreate"><span class="e">🎨</span>Mon poney<small>nom, robe et crinière</small></button>
-  </div>
-  <div class="week" id="best"></div>
+  <p class="sub">Qui vient s'occuper de son poney ?</p>
+  <div class="players" id="players"></div>
 </section>
 
-<!-- Création -->
+<section id="playerEdit" class="screen">
+  <h1 id="peTitle">Nouveau joueur</h1>
+  <div class="card">
+    <h2>Ton prénom</h2>
+    <div style="text-align:center"><input class="name" id="playerName" maxlength="14" placeholder="Ton prénom"></div>
+  </div>
+  <div class="card"><h2>Ton image</h2><div class="avatars" id="avatars"></div></div>
+  <div class="row"><button class="go" id="peNext">Suivant ▶</button><button class="go alt" id="peCancel">Annuler</button></div>
+  <button class="danger" id="peDelete" style="display:none"></button>
+</section>
+
 <section id="create" class="screen">
   <h1>🎨 Mon poney</h1>
-  <canvas class="ponycanvas" id="createPony" width="420" height="300"></canvas>
+  <canvas class="ponycanvas" id="createPony"></canvas>
   <div class="card">
     <h2>Son nom</h2>
     <div style="text-align:center"><input class="name" id="nameInput" maxlength="14"></div>
@@ -80,15 +110,58 @@
   </div>
   <div class="card"><h2>Sa robe</h2><div class="swatches" id="coatSw"></div></div>
   <div class="card"><h2>Sa crinière</h2><div class="swatches" id="maneSw"></div></div>
-  <div class="card"><h2>Ses taches</h2><div class="opts" id="spotOpts"></div></div>
+  <div class="card"><h2>Ses marques</h2><div class="opts" id="spotOpts"></div></div>
   <button class="go" id="createDone">✅ C'est mon poney !</button>
 </section>
 
-<!-- Course -->
+<section id="menu" class="screen">
+  <button class="back-portal" id="switchPlayer" style="border:none;cursor:pointer">👥 Joueurs</button>
+  <div class="namebar" style="margin-top:46px"><span class="n" id="hello"></span><span class="carrots">🥕 <span id="carrotCount">0</span></span></div>
+  <canvas class="ponycanvas" id="menuPony"></canvas>
+  <div class="alerts" id="alerts"></div>
+  <div class="big3">
+    <button class="bigbtn" style="--k:#c77d3a" id="goStable"><span class="e">🏠</span>L'écurie<small>nourrir, abreuver, soigner</small><span class="badge" id="careBadge" style="display:none"></span></button>
+    <button class="bigbtn" style="--k:#3a86ff" id="goRun"><span class="e">🏇</span>La course<small>saute les obstacles, gagne des carottes</small></button>
+    <button class="bigbtn" style="--k:#9b5de5" id="goShop"><span class="e">🎀</span>La sellerie<small>accessoires</small></button>
+    <button class="bigbtn" style="--k:#2fbf71" id="goCreate"><span class="e">🎨</span>Mon poney<small>nom, robe, crinière</small></button>
+  </div>
+  <div class="week" id="best"></div>
+</section>
+
+<section id="stable" class="screen">
+  <div class="topbar">
+    <button class="quit" id="stableQuit">◀ Retour</button>
+    <div class="pill" id="stableName"></div>
+    <div class="carrots">🥕 <span id="stableCarrots">0</span></div>
+  </div>
+  <div class="needs" id="needs"></div>
+  <div class="stagebox" id="stagebox"><canvas id="stableCanvas"></canvas></div>
+  <div class="stableMsg" id="stableMsg"></div>
+  <div class="tools" id="tools"></div>
+  <div class="steps" id="steps">
+    <div class="who" id="stepWho"></div>
+    <div class="txt" id="stepTxt"></div>
+    <div class="dots" id="stepDots" style="margin:4px 0"></div>
+    <div class="sub2" id="stepSub"></div>
+    <button class="go" id="stepBtn">OK</button>
+  </div>
+</section>
+
+<section id="shopScreen" class="screen">
+  <div class="topbar">
+    <button class="quit" id="shopQuit">◀ Retour</button>
+    <div class="pill">🎀 La sellerie</div>
+    <div class="carrots">🥕 <span id="shopCarrots">0</span></div>
+  </div>
+  <canvas class="ponycanvas" id="shopPony"></canvas>
+  <div class="msg" id="shopMsg">Touche un accessoire pour l'acheter, puis pour le mettre ou l'enlever.</div>
+  <div class="shop" id="shop"></div>
+</section>
+
 <section id="run" class="screen">
   <canvas id="game"></canvas>
   <div class="topbar">
-    <button class="quit" id="runQuit">✕ Menu</button>
+    <button class="quit" id="runQuit">✕ Arrêter</button>
     <div class="pill" id="hearts">❤️❤️❤️</div>
     <div class="pill">🥕 <span id="runCarrots">0</span> · <span id="dist">0</span> m</div>
   </div>
@@ -100,453 +173,530 @@
   </div></div>
 </section>
 
-<!-- Écurie -->
-<section id="stable" class="screen">
-  <div class="topbar">
-    <button class="quit" id="stableQuit">✕ Menu</button>
-    <div class="pill" id="stableName"></div>
-    <div class="carrots">🥕 <span id="stableCarrots">0</span></div>
-  </div>
-  <div class="tools" id="tools">
-    <button class="tool sel" data-tool="brush">🪮 Brosser</button>
-    <button class="tool" data-tool="carrot">🥕 Carotte</button>
-    <button class="tool" data-tool="apple">🍎 Pomme</button>
-    <button class="tool" data-tool="pet">✋ Caresser</button>
-  </div>
-  <div class="stablebox" id="stablebox"><canvas id="stableCanvas" width="620" height="420"></canvas></div>
-  <div class="meter">😊 <div class="bar"><i id="happy"></i></div><span id="happyTxt"></span></div>
-  <div class="msg" id="stableMsg"></div>
-  <div class="card">
-    <h2>🎀 La sellerie <small style="font-weight:400;font-size:16px;color:var(--muted)">(touche pour acheter ou mettre)</small></h2>
-    <div class="shop" id="shop"></div>
-  </div>
-</section>
-
 <script src="../commun/jeux.js"></script>
+<script src="poney-dessin.js"></script>
 <script>
 (() => {
   const {$} = J;
   const store = J.store('poney');
-  const COATS = {blanc:'#fbf7f2', creme:'#f3dfb8', caramel:'#d9934a', marron:'#8b5a2b', noir:'#3b3434', gris:'#a9adb5', rose:'#ffb5d4', lilas:'#c9a7f0', bleu:'#9fd3ff'};
-  const MANES = {blond:'#f6d365', brun:'#5b3a1e', noir:'#222', blanc:'#ffffff', rose:'#ff70a6', violet:'#9b5de5', bleu:'#3a86ff', arcenciel:'rainbow'};
+  const H = 3.6e6, DAY = 24 * H;
   const SPOTS = {aucune:{big:'⚪', label:'Aucune'}, taches:{big:'🐄', label:'Taches'}, etoile:{big:'⭐', label:'Étoile au front'}, chaussettes:{big:'🧦', label:'Chaussettes'}};
-  const NAMES = ['Caramel','Noisette','Étoile','Paillette','Cannelle','Tornade','Biscuit','Câline','Galopin','Réglisse','Praline','Éclair'];
+  const NAMES = ['Caramel','Noisette','Étoile','Paillette','Cannelle','Tornade','Biscuit','Câline','Galopin','Réglisse','Praline','Éclair','Nuage','Pistache'];
+  const AVATARS = ['🧒','👧','👦','👩','👨','🦸','🧚','👸','🤴','🐱','🦊','🐼','🐸','🦄'];
   const SHOP = [
-    {id:'ruban', e:'🎀', label:'Ruban', price:5},
-    {id:'selle', e:'🟥', label:'Selle rouge', price:10},
-    {id:'fleurs', e:'🌸', label:'Couronne de fleurs', price:15},
-    {id:'couverture', e:'⭐', label:'Couverture étoilée', price:20},
-    {id:'couronne', e:'👑', label:'Couronne', price:30},
-    {id:'corne', e:'🦄', label:'Corne de licorne', price:40},
-    {id:'ailes', e:'🪽', label:'Ailes de Pégase', price:60}
+    {id:'ruban', e:'🎀', label:'Ruban', price:5}, {id:'selle', e:'🏇', label:'Selle', price:10},
+    {id:'fleurs', e:'🌸', label:'Couronne de fleurs', price:15}, {id:'couverture', e:'⭐', label:'Couverture étoilée', price:20},
+    {id:'couronne', e:'👑', label:'Couronne', price:30}, {id:'corne', e:'🦄', label:'Corne de licorne', price:40}, {id:'ailes', e:'🪽', label:'Ailes de Pégase', price:60}
   ];
+  const NEEDS = [
+    {k:'faim', ic:'🌾', label:'Faim'}, {k:'soif', ic:'💧', label:'Soif'}, {k:'pansage', ic:'🪮', label:'Propreté'}, {k:'box', ic:'🧹', label:'Litière'},
+    {k:'sabots', ic:'🧲', label:'Fers'}, {k:'sante', ic:'❤️', label:'Santé'}, {k:'moral', ic:'😊', label:'Moral'}
+  ];
+  const DECAY = {faim:5, soif:7, pansage:2.5, box:4, sabots:1.2, moral:2.5}; // points perdus par heure
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
-  let P = Object.assign({name:'Caramel', coat:'caramel', mane:'blond', spots:'etoile', carrots:0, owned:[], worn:[], happy:50, best:0, lastVisit:Date.now()}, store.get('pony', {}));
-  // le bonheur baisse doucement quand on ne vient pas
-  const hoursAway = (Date.now() - (P.lastVisit || Date.now())) / 3.6e6;
-  P.happy = Math.max(20, P.happy - Math.floor(hoursAway / 6) * 5);
-  const save = () => { P.lastVisit = Date.now(); store.set('pony', P); };
-
-  /* ================= DESSIN DU PONEY ================= */
-  // Vue de côté, tourné vers la droite. (x, y) = sol sous le poney ; s = échelle (1 ≈ 170 px de long)
-  function drawPony(ctx, x, y, s, t, o = {}){
-    const coat = COATS[P.coat], mane = MANES[P.mane], dark = shade(coat, -28);
-    const run = o.run ? 1 : 0, sp = o.speed || 10;
-    const worn = o.worn || P.worn;
-    ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
-    if (o.tilt) ctx.rotate(o.tilt);
-    const bob = run ? Math.abs(Math.sin(t * sp)) * -6 : Math.sin(t * 2) * 1.5;
-    ctx.translate(0, bob);
-    ctx.lineJoin = ctx.lineCap = 'round';
-
-    // ombre
-    ctx.save(); ctx.translate(0, -bob); ctx.fillStyle = 'rgba(0,0,0,.12)';
-    ctx.beginPath(); ctx.ellipse(0, 2, 62, 8, 0, 0, Math.PI * 2); ctx.fill(); ctx.restore();
-
-    // ailes (derrière)
-    if (worn.includes('ailes')){
-      const flap = Math.sin(t * (run ? 14 : 3)) * .35;
-      ctx.save(); ctx.translate(-5, -88); ctx.rotate(-.5 + flap);
-      ctx.fillStyle = '#fff'; ctx.strokeStyle = '#d6e6ff'; ctx.lineWidth = 3;
-      for (let i = 0; i < 4; i++){ ctx.beginPath(); ctx.ellipse(-10 - i * 4, -18 - i * 12, 14, 30 - i * 3, -.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke(); }
-      ctx.restore();
+  /* ================= JOUEURS ================= */
+  const newPony = () => ({name:'Caramel', coat:'caramel', mane:'blond', spots:'etoile', worn:[], owned:[], carrots:5, best:0,
+    needs:{faim:80, soif:80, pansage:80, box:80, sabots:90, sante:100, moral:80}, lastTick:Date.now(), vaccin:Date.now() + 3 * DAY});
+  let club = store.get('club', null);
+  if (!club){
+    club = {players:[], current:null};
+    const old = store.get('pony', null); // poney de la première version du jeu
+    if (old){
+      const p = Object.assign(newPony(), {name: old.name, coat: old.coat, mane: old.mane, spots: old.spots, worn: old.worn || [], owned: old.owned || [], carrots: old.carrots || 0, best: old.best || 0});
+      if (!PD.COATS[p.coat]) p.coat = 'caramel';
+      club.players.push({id: 'p' + Date.now(), name: 'Joueur 1', avatar: '🧒', pony: p}); club.current = club.players[0].id;
     }
-
-    // pattes : arrière gauche, avant gauche (foncées), puis droites devant
-    const leg = (lx, phase, col, sock) => {
-      const a = run ? Math.sin(t * sp + phase) * .55 : Math.sin(phase) * .03;
-      ctx.save(); ctx.translate(lx, -52); ctx.rotate(a);
-      ctx.fillStyle = col; ctx.beginPath(); ctx.roundRect(-7, 0, 14, 46, 6); ctx.fill();
-      if (sock){ ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.roundRect(-7, 30, 14, 12, 4); ctx.fill(); }
-      ctx.fillStyle = '#4a3b30'; ctx.beginPath(); ctx.roundRect(-8, 40, 16, 9, 3); ctx.fill();
-      ctx.restore();
-    };
-    const socks = P.spots === 'chaussettes';
-    leg(-34, Math.PI, dark, socks); leg(32, 0, dark, socks);
-
-    // queue
-    drawHair(ctx, mane, t, () => {
-      ctx.beginPath(); ctx.moveTo(-52, -78);
-      const sw = Math.sin(t * (run ? 12 : 2.5)) * (run ? 10 : 5);
-      ctx.bezierCurveTo(-80, -80 + sw, -82, -40 + sw, -70, -20 + sw);
-    }, 15);
-
-    // corps
-    ctx.fillStyle = coat;
-    ctx.beginPath(); ctx.ellipse(0, -70, 58, 30, 0, 0, Math.PI * 2); ctx.fill();
-    if (P.spots === 'taches'){
-      ctx.fillStyle = shade(coat, -45);
-      [[-25,-78,13,9],[8,-62,11,8],[-6,-86,8,6],[30,-76,9,7],[-38,-62,7,6]].forEach(([a,b,c,d]) => { ctx.beginPath(); ctx.ellipse(a,b,c,d,.3,0,Math.PI*2); ctx.fill(); });
-    }
-    // couverture / selle
-    if (worn.includes('couverture')){
-      ctx.fillStyle = '#3a4fb0'; ctx.beginPath(); ctx.roundRect(-38, -98, 64, 42, 12); ctx.fill();
-      ctx.fillStyle = '#ffd23f'; ctx.font = '14px sans-serif'; ctx.textAlign = 'center';
-      ['★','★','★'].forEach((st, i) => ctx.fillText(st, -24 + i * 22, -70 + (i % 2) * 10));
-    }
-    if (worn.includes('selle')){
-      ctx.fillStyle = '#d62828'; ctx.beginPath(); ctx.ellipse(-4, -96, 24, 10, 0, Math.PI, 0); ctx.fill();
-      ctx.fillStyle = '#a4161a'; ctx.fillRect(-5, -96, 6, 34);
-      ctx.fillStyle = '#ccc'; ctx.beginPath(); ctx.roundRect(-8, -64, 12, 6, 2); ctx.fill();
-    }
-
-    // pattes droites (devant le corps)
-    leg(-44, 0, coat, socks); leg(42, Math.PI, coat, socks);
-
-    // cou
-    ctx.fillStyle = coat;
-    ctx.beginPath(); ctx.moveTo(26, -92); ctx.lineTo(58, -138); ctx.lineTo(80, -128); ctx.lineTo(54, -70); ctx.closePath(); ctx.fill();
-    // tête
-    ctx.save(); ctx.translate(78, -140); ctx.rotate(.55 + (run ? Math.sin(t * sp) * .06 : 0));
-    ctx.fillStyle = coat; ctx.beginPath(); ctx.ellipse(10, 0, 28, 16, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = shade(coat, -15); ctx.beginPath(); ctx.ellipse(30, 3, 12, 12, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#3b2a20'; ctx.beginPath(); ctx.arc(34, 0, 2.6, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#3b2a20'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(28, 8, 5, .2, 1.4); ctx.stroke();
-    if (P.spots === 'etoile'){ ctx.fillStyle = '#fff'; star(ctx, 2, -8, 6); }
-    // œil
-    const blink = (Math.floor(t * 10) % 37) === 0;
-    ctx.fillStyle = '#2b2b2b';
-    if (blink || o.happyEyes){ ctx.lineWidth = 2.5; ctx.strokeStyle = '#2b2b2b'; ctx.beginPath(); ctx.arc(-4, -2, 5, Math.PI + .3, -.3); ctx.stroke(); }
-    else { ctx.beginPath(); ctx.ellipse(-4, -2, 5, 6, 0, 0, Math.PI * 2); ctx.fill(); ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(-2.5, -4, 1.8, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = '#ff9fb8'; ctx.globalAlpha = .55; ctx.beginPath(); ctx.ellipse(8, 7, 5, 3, 0, 0, Math.PI * 2); ctx.fill(); ctx.globalAlpha = 1;
-    ctx.restore();
-    // oreille
-    ctx.fillStyle = coat; ctx.beginPath(); ctx.moveTo(62, -156); ctx.lineTo(66, -178); ctx.lineTo(76, -158); ctx.fill();
-    ctx.fillStyle = '#ffc2d4'; ctx.beginPath(); ctx.moveTo(65, -158); ctx.lineTo(67, -172); ctx.lineTo(73, -159); ctx.fill();
-    // corne
-    if (worn.includes('corne')){
-      const g = ctx.createLinearGradient(80, -160, 98, -186); g.addColorStop(0, '#ffd23f'); g.addColorStop(1, '#fff6c2');
-      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(78, -158); ctx.lineTo(100, -190); ctx.lineTo(88, -154); ctx.fill();
-    }
-    // crinière
-    drawHair(ctx, mane, t, () => {
-      ctx.beginPath(); ctx.moveTo(64, -160);
-      const w = Math.sin(t * (run ? 12 : 2)) * (run ? 6 : 2);
-      ctx.bezierCurveTo(48 - w, -140, 30 - w, -110, 18 - w, -92);
-    }, 13);
-    // couronne / fleurs / ruban
-    if (worn.includes('fleurs')){ ['#ff70a6','#ffd23f','#ffffff','#9b5de5'].forEach((c, i) => { ctx.fillStyle = c; flower(ctx, 56 + i * 7, -162 + i * 3); }); }
-    if (worn.includes('couronne')){
-      ctx.fillStyle = '#ffc300'; ctx.beginPath(); ctx.moveTo(66, -164); ctx.lineTo(68, -184); ctx.lineTo(74, -172); ctx.lineTo(80, -188); ctx.lineTo(84, -172); ctx.lineTo(90, -182); ctx.lineTo(88, -162); ctx.closePath(); ctx.fill();
-      ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.arc(79, -170, 3, 0, Math.PI * 2); ctx.fill();
-    }
-    if (worn.includes('ruban')){ ctx.fillStyle = '#ff5a8a'; ctx.beginPath(); ctx.moveTo(-70, -28); ctx.lineTo(-82, -36); ctx.lineTo(-82, -20); ctx.closePath(); ctx.moveTo(-70, -28); ctx.lineTo(-58, -36); ctx.lineTo(-58, -20); ctx.closePath(); ctx.fill(); }
-    ctx.restore();
   }
-  function drawHair(ctx, mane, t, path, w){
-    const strands = mane === 'rainbow' ? ['#ff5a5f','#ff9f43','#ffd23f','#2fbf71','#3a86ff','#9b5de5'] : [mane, shade(mane, -25), mane];
-    strands.forEach((c, i) => {
-      ctx.save(); ctx.translate(i * (mane === 'rainbow' ? 2 : 3) - 3, i * 2);
-      ctx.strokeStyle = c; ctx.lineWidth = mane === 'rainbow' ? w * .55 : w * (i === 1 ? .5 : .8);
-      path(); ctx.stroke(); ctx.restore();
-    });
+  const saveClub = () => store.set('club', club);
+  const me = () => club.players.find(p => p.id === club.current);
+  const P = () => me().pony;
+
+  /* ================= LE TEMPS QUI PASSE ================= */
+  function tick(p, now = Date.now()){
+    const hrs = Math.min(48, Math.max(0, (now - (p.lastTick || now)) / H));
+    p.lastTick = now;
+    if (hrs <= 0) return;
+    const n = p.needs;
+    for (const k in DECAY) n[k] = Math.max(5, n[k] - DECAY[k] * hrs);
+    const low = ['faim', 'soif', 'box'].filter(k => n[k] < 25).length + (n.pansage < 15 ? 1 : 0) + (n.sabots < 20 ? 1 : 0);
+    n.moral = Math.max(5, n.moral - low * 2 * hrs);
+    if (low) n.sante = Math.max(5, n.sante - low * 3 * hrs);
+    else if (n.sante >= 45) n.sante = Math.min(100, n.sante + 2 * hrs); // malade : il faut le vétérinaire
   }
-  function star(ctx, x, y, r){ ctx.beginPath(); for (let i = 0; i < 10; i++){ const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; ctx.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } ctx.closePath(); ctx.fill(); }
-  function flower(ctx, x, y){ for (let i = 0; i < 5; i++){ const a = i * Math.PI * 2 / 5; ctx.beginPath(); ctx.arc(x + Math.cos(a) * 3.5, y + Math.sin(a) * 3.5, 2.8, 0, Math.PI * 2); ctx.fill(); } }
-  function shade(hex, amt){
-    if (!hex || hex[0] !== '#') return '#999';
-    const n = parseInt(hex.slice(1), 16);
-    const c = v => Math.max(0, Math.min(255, v + amt));
-    return '#' + [c(n >> 16), c((n >> 8) & 255), c(n & 255)].map(v => v.toString(16).padStart(2, '0')).join('');
+  const sick = p => p.needs.sante < 45;
+  function mood(p){ if (sick(p)) return 'sick'; const n = p.needs; return (n.moral < 30 || n.faim < 20 || n.soif < 20) ? 'sad' : null; }
+  function alerts(p){
+    const n = p.needs, a = [];
+    if (sick(p)) a.push(['🩺', `${p.name} est malade : appelle le vétérinaire !`]);
+    if (n.soif < 35) a.push(['💧', `${p.name} a soif`]);
+    if (n.faim < 35) a.push(['🌾', `${p.name} a faim`]);
+    if (n.box < 35) a.push(['🧹', 'La litière est sale']);
+    if (n.pansage < 35) a.push(['🪮', `${p.name} a besoin d'être brossé`]);
+    if (n.sabots < 30) a.push(['🔨', 'Ses fers sont usés : appelle le maréchal-ferrant']);
+    if (Date.now() > p.vaccin) a.push(['💉', "C'est l'heure du vaccin chez le vétérinaire"]);
+    if (n.moral < 35 && !sick(p)) a.push(['😢', `${p.name} s'ennuie : emmène-le au pré`]);
+    return a;
   }
-  function fitCanvas(cv){
+  setInterval(() => { const m = me(); if (m){ tick(m.pony); saveClub(); if ($('stable').classList.contains('on')) renderNeeds(); } }, 30000);
+
+  /* ================= DESSIN ================= */
+  function fit(cv){
     const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
-    if (cv.width !== Math.round(r.width * d)){ cv.width = Math.round(r.width * d); cv.height = Math.round(r.height * d); }
-    return {w: r.width, h: r.height, d};
+    const W = Math.max(1, Math.round(r.width * d)), Hh = Math.max(1, Math.round(r.height * d));
+    if (cv.width !== W || cv.height !== Hh){ cv.width = W; cv.height = Hh; }
+    const ctx = cv.getContext('2d'); ctx.setTransform(d, 0, 0, d, 0, 0);
+    return {ctx, w: r.width, h: r.height};
   }
-
-  // petit poney animé sur les écrans de menu
+  function drawCard(cv, pony, t, opts = {}){
+    if (!cv) return;
+    const {ctx, w, h} = fit(cv);
+    ctx.clearRect(0, 0, w, h);
+    const g = ctx.createRadialGradient(w / 2, h, 10, w / 2, h, w * .6); g.addColorStop(0, '#d7f0c0'); g.addColorStop(1, 'rgba(215,240,192,0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = '#a7d98a'; ctx.beginPath(); ctx.ellipse(w / 2, h - 12, w * .4, 14, 0, 0, Math.PI * 2); ctx.fill();
+    for (let i = 0; i < 5; i++) PD.flower(ctx, w * (.2 + i * .15), h - 10 + (i % 2) * 4, i % 2 ? '#ff8fab' : '#ffffff');
+    const s = Math.min(w / 250, (h - 10) / 235);
+    PD.pony(ctx, w / 2 - 14 * s, h - 14, s, t, pony, opts);
+  }
   let previewRaf = 0;
-  function animatePreview(id){
+  function animate(id, getOpts = () => ({})){
     cancelAnimationFrame(previewRaf);
-    const cv = $(id), ctx = cv.getContext('2d');
-    const loop = now => {
-      const {w, h, d} = fitCanvas(cv);
-      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = '#bfe3a1'; ctx.beginPath(); ctx.ellipse(w / 2, h - 14, w * .42, 18, 0, 0, Math.PI * 2); ctx.fill();
-      drawPony(ctx, w / 2 - 10, h - 16, Math.min(w / 260, h / 215), now / 1000);
-      previewRaf = requestAnimationFrame(loop);
-    };
+    const loop = now => { const m = me(); if (m) drawCard($(id), m.pony, now / 1000, getOpts()); previewRaf = requestAnimationFrame(loop); };
     previewRaf = requestAnimationFrame(loop);
   }
+  function stopAll(){ cancelAnimationFrame(previewRaf); cancelAnimationFrame(stableRaf); stopRun(); }
 
-  /* ================= MENU ================= */
-  function menu(){
-    stopRun(); cancelAnimationFrame(stableRaf);
-    $('ponyName').textContent = P.name; $('carrotCount').textContent = P.carrots;
-    $('best').textContent = P.best ? `🏅 Record de course : ${P.best} m` : '';
-    J.show('menu'); animatePreview('menuPony');
+  /* ================= QUI JOUE ? ================= */
+  function showWho(){
+    stopAll();
+    club.players.forEach(p => tick(p.pony)); saveClub();
+    $('players').innerHTML = club.players.map(p => { const a = alerts(p.pony).length;
+      return `<div class="player" data-id="${p.id}"><button class="edit" data-edit="${p.id}" aria-label="Modifier">✏️</button>
+        <canvas data-c="${p.id}"></canvas><div class="pn">${p.avatar} ${esc(p.name)}</div><div class="pp">et ${esc(p.pony.name)}${a ? ' · ⚠️ ' + a : ' · 💖'}</div></div>`; }).join('') +
+      `<button class="player add" id="addPlayer"><div><span class="e">➕</span>Nouveau joueur</div></button>`;
+    J.show('who');
+    requestAnimationFrame(() => club.players.forEach(p => drawCard(document.querySelector(`canvas[data-c="${p.id}"]`), p.pony, 1, {mood: mood(p.pony)})));
   }
-  $('goRun').onclick = () => { J.sfx.tick(); startRun(); };
-  $('goStable').onclick = () => { J.sfx.tick(); openStable(); };
-  $('goCreate').onclick = () => { J.sfx.tick(); openCreate(); };
+  $('players').onclick = e => {
+    const ed = e.target.closest('[data-edit]'); if (ed) return editPlayer(ed.dataset.edit);
+    if (e.target.closest('#addPlayer')) return editPlayer(null);
+    const c = e.target.closest('[data-id]'); if (!c) return;
+    club.current = c.dataset.id; saveClub(); J.sfx.good(); showMenu();
+  };
 
-  /* ================= CRÉATION ================= */
-  function openCreate(){
-    $('nameInput').value = P.name;
+  let editing = null, pick = {avatar: '🧒'}, delArmed = false;
+  function editPlayer(id){
+    editing = id; delArmed = false;
+    const p = id && club.players.find(x => x.id === id);
+    pick = {avatar: p ? p.avatar : J.pick(AVATARS.slice(0, 9))};
+    $('peTitle').textContent = p ? 'Modifier le joueur' : 'Nouveau joueur';
+    $('playerName').value = p ? p.name : '';
+    $('peNext').textContent = p ? '✅ Enregistrer' : 'Suivant : son poney ▶';
+    $('peDelete').style.display = p ? '' : 'none'; $('peDelete').textContent = `🗑️ Supprimer ${p ? esc(p.name) + ' et ' + esc(p.pony.name) : ''}`;
+    renderAvatars(); J.show('playerEdit');
+  }
+  function renderAvatars(){ $('avatars').innerHTML = AVATARS.map(a => `<button class="av ${pick.avatar === a ? 'sel' : ''}" data-av="${a}">${a}</button>`).join(''); }
+  $('avatars').onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; pick.avatar = b.dataset.av; J.sfx.tick(); renderAvatars(); };
+  $('peNext').onclick = () => {
+    const name = $('playerName').value.trim();
+    if (!name){ J.bump($('playerName'), 'shake'); $('playerName').focus(); return; }
+    if (editing){ const p = club.players.find(x => x.id === editing); p.name = name; p.avatar = pick.avatar; saveClub(); return showWho(); }
+    const p = {id: 'p' + Date.now(), name, avatar: pick.avatar, pony: newPony()};
+    p.pony.name = J.pick(NAMES);
+    club.players.push(p); club.current = p.id; saveClub();
+    openCreate(true);
+  };
+  $('peCancel').onclick = showWho;
+  $('peDelete').onclick = () => {
+    if (!delArmed){ delArmed = true; $('peDelete').textContent = '⚠️ Touche encore pour confirmer'; return; }
+    club.players = club.players.filter(x => x.id !== editing); if (club.current === editing) club.current = null; saveClub(); showWho();
+  };
+
+  /* ================= CRÉATION DU PONEY ================= */
+  let firstCreate = false;
+  function openCreate(first){
+    stopAll(); firstCreate = !!first;
+    $('nameInput').value = P().name;
     $('nameChips').innerHTML = NAMES.map(n => `<button class="chip" data-n="${n}">${n}</button>`).join('');
-    renderCreate();
-    J.show('create'); animatePreview('createPony');
+    renderCreate(); J.show('create'); animate('createPony');
   }
   function renderCreate(){
-    $('coatSw').innerHTML = Object.entries(COATS).map(([k, c]) => `<button class="sw ${P.coat === k ? 'sel' : ''}" data-coat="${k}" style="background:${c}" aria-label="${k}"></button>`).join('');
-    $('maneSw').innerHTML = Object.entries(MANES).map(([k, c]) => `<button class="sw ${P.mane === k ? 'sel' : ''}" data-mane="${k}" style="background:${c === 'rainbow' ? 'conic-gradient(#ff5a5f,#ff9f43,#ffd23f,#2fbf71,#3a86ff,#9b5de5,#ff5a5f)' : c}" aria-label="${k}"></button>`).join('');
-    $('spotOpts').innerHTML = Object.entries(SPOTS).map(([k, s]) => `<button class="opt ${P.spots === k ? 'sel' : ''}" data-spots="${k}"><span class="big">${s.big}</span>${s.label}</button>`).join('');
+    const p = P();
+    $('coatSw').innerHTML = Object.entries(PD.COATS).map(([k, c]) => `<button class="sw ${p.coat === k ? 'sel' : ''}" data-coat="${k}" style="background:${c}" aria-label="${k}"></button>`).join('');
+    $('maneSw').innerHTML = Object.entries(PD.MANES).map(([k, c]) => `<button class="sw ${p.mane === k ? 'sel' : ''}" data-mane="${k}" style="background:${c === 'rainbow' ? 'conic-gradient(#ff5a5f,#ff9f43,#ffd23f,#2fbf71,#3a86ff,#9b5de5,#ff5a5f)' : c}" aria-label="${k}"></button>`).join('');
+    $('spotOpts').innerHTML = Object.entries(SPOTS).map(([k, s]) => `<button class="opt ${p.spots === k ? 'sel' : ''}" data-spots="${k}"><span class="big">${s.big}</span>${s.label}</button>`).join('');
   }
   $('create').addEventListener('click', e => {
     const b = e.target.closest('[data-coat],[data-mane],[data-spots],[data-n]'); if (!b) return;
-    if (b.dataset.coat) P.coat = b.dataset.coat;
-    if (b.dataset.mane) P.mane = b.dataset.mane;
-    if (b.dataset.spots) P.spots = b.dataset.spots;
-    if (b.dataset.n){ P.name = b.dataset.n; $('nameInput').value = P.name; }
-    J.sfx.tick(); renderCreate(); save();
+    const p = P();
+    if (b.dataset.coat) p.coat = b.dataset.coat;
+    if (b.dataset.mane) p.mane = b.dataset.mane;
+    if (b.dataset.spots) p.spots = b.dataset.spots;
+    if (b.dataset.n){ p.name = b.dataset.n; $('nameInput').value = p.name; }
+    J.sfx.tick(); renderCreate(); saveClub();
   });
-  $('nameInput').oninput = e => { P.name = e.target.value.trim() || 'Mon poney'; save(); };
-  $('createDone').onclick = () => { J.sfx.good(); J.say(`Bonjour ${P.name} !`); save(); menu(); };
+  $('nameInput').oninput = e => { P().name = e.target.value.trim() || 'Mon poney'; saveClub(); };
+  $('createDone').onclick = () => { J.sfx.win(); J.say(firstCreate ? `Bienvenue ${P().name} !` : `Bravo ${P().name} !`); saveClub(); showMenu(); };
 
-  /* ================= COURSE D'OBSTACLES ================= */
-  let R = null, runRaf = 0;
-  const G = 2400, JUMP = 820;
-  function startRun(){
-    J.show('run'); $('endcard').classList.remove('on'); $('runHint').style.display = '';
-    const cv = $('game');
-    R = {cv, ctx: cv.getContext('2d'), t: 0, x: 0, speed: 330, y: 0, vy: 0, jumps: 0, hearts: 3, carrots: 0, obstacles: [], items: [], nextObs: 500, nextItem: 260,
-         hurt: 0, clouds: Array.from({length: 5}, () => ({x: Math.random() * 1200, y: 30 + Math.random() * 120, s: .6 + Math.random() * .8})), over: false, sparks: []};
-    updateHud();
-    let last = performance.now();
-    const loop = now => {
-      const dt = Math.min(.033, (now - last) / 1000); last = now;
-      if (!R) return;
-      if (!R.over) step(dt);
-      draw();
-      runRaf = requestAnimationFrame(loop);
-    };
-    cancelAnimationFrame(runRaf); runRaf = requestAnimationFrame(loop);
+  /* ================= ACCUEIL DU JOUEUR ================= */
+  function showMenu(){
+    stopAll();
+    const m = me(); if (!m) return showWho();
+    tick(m.pony); saveClub();
+    const p = m.pony, a = alerts(p);
+    $('hello').textContent = `${m.avatar} ${m.name} et ${p.name}`;
+    $('carrotCount').textContent = p.carrots;
+    $('alerts').innerHTML = a.length ? a.slice(0, 4).map(([i, t]) => `<span class="alert">${i} ${esc(t)}</span>`).join('') : `<span class="alert ok">💖 ${esc(p.name)} est en pleine forme !</span>`;
+    $('careBadge').style.display = a.length ? '' : 'none'; $('careBadge').textContent = a.length;
+    $('best').textContent = p.best ? `🏅 Record de course : ${p.best} m` : '';
+    J.show('menu'); animate('menuPony', () => ({mood: mood(P()), dirt: Math.max(0, (60 - P().needs.pansage) / 60) * .9, flies: P().needs.box < 30}));
   }
-  function stopRun(){ cancelAnimationFrame(runRaf); R = null; }
-  function jump(){
-    if (!R || R.over) return;
-    $('runHint').style.display = 'none';
-    if (R.jumps < 2){ R.vy = R.jumps === 0 ? JUMP : JUMP * .82; R.jumps++; J.tone(R.jumps === 1 ? 520 : 700, .1, 'triangle', 0, .08); }
-  }
-  $('game').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
-  window.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'ArrowUp') && R){ e.preventDefault(); jump(); } });
-
-  function step(dt){
-    const {w, h} = fitCanvas(R.cv);
-    const ground = h - Math.max(60, h * .14);
-    R.t += dt; R.speed = Math.min(620, 330 + R.x / 40);
-    const dx = R.speed * dt; R.x += dx;
-    // saut
-    R.vy -= G * dt; R.y += R.vy * dt;
-    if (R.y <= 0){ R.y = 0; R.vy = 0; R.jumps = 0; }
-    // création des obstacles et carottes
-    R.nextObs -= dx; R.nextItem -= dx;
-    if (R.nextObs <= 0){
-      const kind = R.x > 1500 && Math.random() < .3 ? 'double' : (Math.random() < .25 ? 'haie' : 'barre');
-      const k = 1.25 * ponyScale(h);
-      const hgt = (kind === 'haie' ? 46 : kind === 'double' ? 54 : 40 + Math.random() * 22) * k;
-      const wid = kind === 'double' ? 110 * k : kind === 'haie' ? 46 * k : 26;
-      R.obstacles.push({x: w + 40, w: wid, h: hgt, kind, hit: false});
-      R.nextObs = Math.max(360, 760 - R.x / 25) + Math.random() * 380;
-      if (Math.random() < .55) R.items.push({x: w + 40 + wid / 2, y: hgt + 90 + Math.random() * 40, e: Math.random() < .12 ? '🍎' : '🥕', got: false});
-    }
-    if (R.nextItem <= 0){ R.items.push({x: w + 30, y: Math.random() < .5 ? 40 : 140 + Math.random() * 60, e: Math.random() < .1 ? '🍎' : '🥕', got: false}); R.nextItem = 280 + Math.random() * 380; }
-    R.obstacles.forEach(o => o.x -= dx); R.items.forEach(i => i.x -= dx); R.clouds.forEach(c => { c.x -= dx * .15 * c.s; if (c.x < -120) c.x = w + 60; });
-    R.obstacles = R.obstacles.filter(o => o.x > -200); R.items = R.items.filter(i => i.x > -60 && !i.gone);
-    // collisions
-    const px = Math.max(110, w * .18), s = ponyScale(h);
-    const box = {l: px - 52 * s, r: px + 60 * s, b: R.y, t: R.y + 120 * s};
-    if (R.hurt > 0) R.hurt -= dt;
-    for (const o of R.obstacles){
-      if (o.hit || R.hurt > 0) continue;
-      if (box.r - 14 * s > o.x && box.l + 20 * s < o.x + o.w && box.b < o.h - 4){
-        o.hit = true; R.hurt = 1.4; R.hearts--; J.sfx.bad(); updateHud();
-        if (R.hearts <= 0) return endRun();
-      }
-    }
-    for (const it of R.items){
-      if (it.got) continue;
-      if (it.x > box.l && it.x < box.r && it.y > box.b - 10 && it.y < box.t + 20){
-        it.got = true; it.gone = true; const n = it.e === '🍎' ? 3 : 1; R.carrots += n; J.sfx.coin(); updateHud();
-        R.sparks.push({x: it.x, y: ground - it.y, life: .7, txt: '+' + n});
-      }
-    }
-    R.sparks.forEach(sp => sp.life -= dt); R.sparks = R.sparks.filter(sp => sp.life > 0);
-    $('dist').textContent = Math.floor(R.x / 40);
-  }
-  const ponyScale = h => Math.max(.55, Math.min(1.05, h / 650));
-  function draw(){
-    const {w, h, d} = fitCanvas(R.cv), ctx = R.ctx;
-    const ground = h - Math.max(60, h * .14);
-    ctx.setTransform(d, 0, 0, d, 0, 0);
-    const sky = ctx.createLinearGradient(0, 0, 0, ground); sky.addColorStop(0, '#9fd8ff'); sky.addColorStop(1, '#e8f7ff');
-    ctx.fillStyle = sky; ctx.fillRect(0, 0, w, h);
-    // soleil, nuages, collines
-    ctx.fillStyle = '#ffe066'; ctx.beginPath(); ctx.arc(w - 90, 90, 40, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff'; R.clouds.forEach(c => { ctx.beginPath(); ctx.arc(c.x, c.y, 22 * c.s, 0, 7); ctx.arc(c.x + 26 * c.s, c.y - 10 * c.s, 28 * c.s, 0, 7); ctx.arc(c.x + 54 * c.s, c.y, 20 * c.s, 0, 7); ctx.fill(); });
-    const off = (R.x * .3) % 600;
-    ctx.fillStyle = '#b5e08c';
-    for (let i = -1; i < w / 600 + 2; i++){ ctx.beginPath(); ctx.ellipse(i * 600 - off + 300, ground + 10, 380, 120, 0, Math.PI, 0); ctx.fill(); }
-    // barrière du fond (paddock)
-    const off2 = R.x % 120; ctx.strokeStyle = '#fff'; ctx.lineWidth = 5;
-    for (let i = -1; i < w / 120 + 2; i++){ const fx = i * 120 - off2; ctx.beginPath(); ctx.moveTo(fx, ground - 46); ctx.lineTo(fx, ground); ctx.stroke(); }
-    ctx.beginPath(); ctx.moveTo(0, ground - 38); ctx.lineTo(w, ground - 38); ctx.moveTo(0, ground - 20); ctx.lineTo(w, ground - 20); ctx.stroke();
-    // sol
-    ctx.fillStyle = '#7cc957'; ctx.fillRect(0, ground, w, h - ground);
-    ctx.fillStyle = '#c99a5b'; ctx.fillRect(0, ground + 6, w, 22);
-    // obstacles
-    R.obstacles.forEach(o => drawObstacle(ctx, o, ground));
-    // carottes
-    ctx.font = '34px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    R.items.forEach(it => { if (!it.got) ctx.fillText(it.e, it.x, ground - it.y + Math.sin(R.t * 5 + it.x) * 4); });
-    // poney
-    const px = Math.max(110, w * .18), s = ponyScale(h);
-    if (R.over || !(R.hurt > 0 && Math.floor(R.t * 12) % 2)){
-      drawPony(ctx, px, ground + 14 - R.y, s, R.t, {run: !R.over && R.y === 0, speed: 8 + R.speed / 60, tilt: R.y > 0 ? -Math.max(-.25, Math.min(.25, R.vy / 3000)) : 0});
-    }
-    ctx.font = 'bold 26px Fredoka, sans-serif'; ctx.fillStyle = '#e85d04';
-    R.sparks.forEach(sp => { ctx.globalAlpha = sp.life / .7; ctx.fillText(sp.txt, sp.x, sp.y - (0.7 - sp.life) * 60); }); ctx.globalAlpha = 1;
-  }
-  function drawObstacle(ctx, o, ground){
-    const base = ground + 14;
-    if (o.kind === 'haie'){
-      ctx.fillStyle = '#2d8a3e'; ctx.beginPath(); ctx.roundRect(o.x, base - o.h, o.w, o.h, 14); ctx.fill();
-      ctx.fillStyle = '#3fae54'; for (let i = 0; i < 3; i++){ ctx.beginPath(); ctx.arc(o.x + 10 + i * 13, base - o.h + 8, 10, 0, 7); ctx.fill(); }
-      return;
-    }
-    const bars = o.kind === 'double' ? [o.x, o.x + o.w - 16] : [o.x];
-    bars.forEach(bx => {
-      ctx.fillStyle = '#fff'; ctx.fillRect(bx - 4, base - o.h - 10, 8, o.h + 10); ctx.fillRect(bx + 20, base - o.h - 10, 8, o.h + 10);
-      for (let k = 0; k < 2; k++){
-        const yy = base - o.h + k * (o.h * .45);
-        for (let s = 0; s < 4; s++){ ctx.fillStyle = s % 2 ? '#fff' : '#e63946'; ctx.fillRect(bx - 6 + s * 9, yy, 9, 7); }
-      }
-    });
-    if (o.kind === 'double'){ ctx.fillStyle = '#5aa7e0'; ctx.fillRect(o.x + 30, base - 8, o.w - 46, 8); }
-  }
-  function updateHud(){ $('hearts').textContent = '❤️'.repeat(Math.max(0, R.hearts)) + '🤍'.repeat(3 - Math.max(0, R.hearts)); $('runCarrots').textContent = R.carrots; }
-  function endRun(){
-    R.over = true;
-    const m = Math.floor(R.x / 40), rec = m > P.best;
-    P.carrots += R.carrots; if (rec) P.best = m; save();
-    $('endEmoji').textContent = rec ? '🏆' : '🐴';
-    $('endTitle').textContent = rec ? 'Nouveau record !' : 'Bravo, belle course !';
-    $('endLine').textContent = `${P.name} a galopé ${m} m et ramassé ${R.carrots} 🥕 (tu en as ${P.carrots} en tout)`;
-    $('endcard').classList.add('on');
-    if (rec || R.carrots >= 10){ J.sfx.win(); J.confetti(); } else J.sfx.lose();
-  }
-  $('runAgain').onclick = startRun;
-  $('runStable').onclick = () => { stopRun(); openStable(); };
-  $('runMenu').onclick = menu;
-  $('runQuit').onclick = () => { if (R && !R.over && R.carrots){ P.carrots += R.carrots; save(); } menu(); };
-
-  /* ================= ÉCURIE ================= */
-  let tool = 'brush', stableRaf = 0, fx = [], lastBrush = 0, brushSum = 0, munch = 0, hearts = [];
-  function openStable(){
-    J.show('stable');
-    $('stableName').textContent = '🐴 ' + P.name;
-    renderShop(); updateStable();
-    const cv = $('stableCanvas'), ctx = cv.getContext('2d');
-    const loop = now => {
-      const t = now / 1000, {w, h, d} = fitCanvas(cv);
-      ctx.setTransform(d, 0, 0, d, 0, 0); ctx.clearRect(0, 0, w, h);
-      // décor : paille, seau, fenêtre
-      ctx.fillStyle = '#fff6dd'; ctx.fillRect(w * .68, h * .1, w * .22, h * .26); ctx.strokeStyle = '#9c6b3c'; ctx.lineWidth = 6; ctx.strokeRect(w * .68, h * .1, w * .22, h * .26);
-      ctx.beginPath(); ctx.moveTo(w * .79, h * .1); ctx.lineTo(w * .79, h * .36); ctx.moveTo(w * .68, h * .23); ctx.lineTo(w * .9, h * .23); ctx.stroke();
-      ctx.fillStyle = '#e9c46a'; for (let i = 0; i < 40; i++){ const xx = (i * 97) % w, yy = h * .72 + (i * 37) % (h * .26); ctx.fillRect(xx, yy, 18, 3); }
-      const s = Math.min(w / 330, h / 270);
-      const happyEyes = munch > 0 || hearts.length > 0;
-      drawPony(ctx, w * .42, h * .86, s, t, {happyEyes});
-      if (munch > 0){ munch -= 1 / 60; ctx.font = `${28 * s}px serif`; ctx.textAlign = 'center'; ctx.fillText(munchE, w * .42 + 118 * s, h * .86 - 128 * s + Math.sin(t * 20) * 3); }
-      // effets
-      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      fx.forEach(f => { f.life -= 1 / 60; f.y -= f.vy; ctx.globalAlpha = Math.max(0, f.life); ctx.font = `${f.size}px serif`; ctx.fillText(f.e, f.x, f.y); });
-      ctx.globalAlpha = 1; fx = fx.filter(f => f.life > 0);
-      hearts = hearts.filter(hh => (hh.life -= 1 / 60) > 0);
-      stableRaf = requestAnimationFrame(loop);
-    };
-    cancelAnimationFrame(stableRaf); stableRaf = requestAnimationFrame(loop);
-  }
-  let munchE = '🥕';
-  function updateStable(){
-    $('stableCarrots').textContent = P.carrots;
-    $('happy').style.width = P.happy + '%';
-    $('happyTxt').textContent = P.happy >= 90 ? 'Ravi !' : P.happy >= 60 ? 'Content' : P.happy >= 35 ? 'Ça va' : 'Un peu triste';
-  }
-  function addHappy(n){ P.happy = Math.min(100, P.happy + n); save(); updateStable(); }
-  $('tools').onclick = e => {
-    const b = e.target.closest('[data-tool]'); if (!b) return; tool = b.dataset.tool; J.sfx.tick();
-    document.querySelectorAll('.tool').forEach(x => x.classList.toggle('sel', x === b));
-    $('stableMsg').textContent = {brush: 'Frotte ton doigt sur le poney pour le brosser', carrot: 'Touche le poney pour lui donner une carotte (1 🥕)', apple: 'Une pomme, quel régal ! (3 🥕)', pet: 'Touche le poney pour le caresser'}[tool];
-    $('stableMsg').className = 'msg';
+  function flash(t){ $('alerts').innerHTML = `<span class="alert">${esc(t)}</span>`; J.bump($('alerts'), 'shake'); }
+  $('switchPlayer').onclick = showWho;
+  $('goStable').onclick = () => { J.sfx.tick(); openStable(); };
+  $('goShop').onclick = () => { J.sfx.tick(); openShop(); };
+  $('goCreate').onclick = () => { J.sfx.tick(); openCreate(false); };
+  $('goRun').onclick = () => {
+    const p = P();
+    if (sick(p)){ J.sfx.bad(); return flash(`${p.name} est malade : il doit voir le vétérinaire avant de courir 🩺`); }
+    if (p.needs.faim < 15 || p.needs.soif < 15){ J.sfx.bad(); return flash(`${p.name} a trop faim ou trop soif pour courir : passe à l'écurie !`); }
+    if (p.needs.sabots < 15){ J.sfx.bad(); return flash('Ses fers sont trop usés : appelle le maréchal-ferrant 🔨'); }
+    J.sfx.tick(); startRun();
   };
-  function stablePoint(e){ const r = $('stableCanvas').getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height}; }
-  function onPony(p){ const cx = p.w * .42, cy = p.h * .86, s = Math.min(p.w / 330, p.h / 270); return p.x > cx - 70 * s && p.x < cx + 110 * s && p.y > cy - 190 * s && p.y < cy; }
-  let brushing = false;
-  $('stablebox').addEventListener('pointerdown', e => {
-    const p = stablePoint(e); if (!onPony(p)) return;
-    if (tool === 'brush'){ brushing = true; brushAt(p); return; }
-    if (tool === 'pet'){ fx.push({x: p.x, y: p.y, e: '💗', size: 30, life: 1.2, vy: .8}); hearts.push({life: 1}); J.tone(880, .1, 'sine', 0, .08); addHappy(2); return; }
-    const cost = tool === 'apple' ? 3 : 1;
-    if (P.carrots < cost){ $('stableMsg').textContent = 'Plus assez de carottes : va en ramasser dans la course ! 🏇'; $('stableMsg').className = 'msg bad'; J.sfx.bad(); return; }
-    P.carrots -= cost; munchE = tool === 'apple' ? '🍎' : '🥕'; munch = 1.6;
-    for (let i = 0; i < 5; i++) fx.push({x: p.w * .42 + 100 * Math.min(p.w / 330, p.h / 270) + (Math.random() - .5) * 60, y: p.h * .3, e: '💖', size: 24, life: 1.4, vy: .5 + Math.random()});
-    J.tone(300, .08, 'square', 0, .06); J.tone(260, .08, 'square', .12, .06); J.tone(300, .08, 'square', .24, .06);
-    addHappy(tool === 'apple' ? 15 : 6);
-    $('stableMsg').textContent = `Miam ! ${P.name} adore ça.`; $('stableMsg').className = 'msg good';
-  });
-  window.addEventListener('pointermove', e => { if (brushing){ const p = stablePoint(e); if (onPony(p)) brushAt(p); } });
-  window.addEventListener('pointerup', () => brushing = false);
-  function brushAt(p){
-    const now = performance.now();
-    if (now - lastBrush < 60) return; lastBrush = now;
-    fx.push({x: p.x + (Math.random() - .5) * 20, y: p.y, e: Math.random() < .5 ? '✨' : '⭐', size: 18 + Math.random() * 10, life: .8, vy: 1});
-    brushSum++;
-    if (brushSum % 6 === 0){ J.tone(1200 + Math.random() * 400, .05, 'sine', 0, .05); addHappy(1); }
-    if (brushSum % 60 === 0){ $('stableMsg').textContent = `${P.name} brille comme une étoile ! ✨`; $('stableMsg').className = 'msg good'; }
-  }
+
+  /* ================= SELLERIE ================= */
+  function openShop(){ stopAll(); $('shopCarrots').textContent = P().carrots; $('shopMsg').className = 'msg'; renderShop(); J.show('shopScreen'); animate('shopPony', () => ({mood: 'happy'})); }
   function renderShop(){
-    $('shop').innerHTML = SHOP.map(it => {
-      const owned = P.owned.includes(it.id), worn = P.worn.includes(it.id);
-      return `<button class="item ${owned ? 'owned' : ''} ${worn ? 'worn' : ''} ${!owned && P.carrots < it.price ? 'locked' : ''}" data-id="${it.id}"><span class="e">${it.e}</span>${it.label}<br><small>${owned ? (worn ? '✅ porté' : 'à mettre') : it.price + ' 🥕'}</small></button>`;
-    }).join('');
+    const p = P();
+    $('shop').innerHTML = SHOP.map(it => { const owned = p.owned.includes(it.id), worn = p.worn.includes(it.id);
+      return `<button class="item ${owned ? 'owned' : ''} ${worn ? 'worn' : ''} ${!owned && p.carrots < it.price ? 'locked' : ''}" data-id="${it.id}"><span class="e">${it.e}</span>${it.label}<br><small>${owned ? (worn ? '✅ porté' : 'à mettre') : it.price + ' 🥕'}</small></button>`; }).join('');
   }
   $('shop').onclick = e => {
     const b = e.target.closest('[data-id]'); if (!b) return;
-    const it = SHOP.find(x => x.id === b.dataset.id);
-    if (!P.owned.includes(it.id)){
-      if (P.carrots < it.price){ $('stableMsg').textContent = `Il te faut ${it.price - P.carrots} 🥕 de plus pour : ${it.label}`; $('stableMsg').className = 'msg bad'; J.sfx.bad(); return; }
-      P.carrots -= it.price; P.owned.push(it.id); P.worn.push(it.id); J.sfx.win(); J.confetti();
-      $('stableMsg').textContent = `${it.e} ${it.label} pour ${P.name} !`; $('stableMsg').className = 'msg good'; addHappy(10);
-    } else {
-      P.worn = P.worn.includes(it.id) ? P.worn.filter(x => x !== it.id) : [...P.worn, it.id]; J.sfx.tick();
-    }
-    save(); renderShop(); updateStable();
+    const p = P(), it = SHOP.find(x => x.id === b.dataset.id);
+    if (!p.owned.includes(it.id)){
+      if (p.carrots < it.price){ $('shopMsg').textContent = `Il te faut encore ${it.price - p.carrots} 🥕 pour : ${it.label}. Va courir pour en gagner !`; $('shopMsg').className = 'msg bad'; J.sfx.bad(); return; }
+      p.carrots -= it.price; p.owned.push(it.id); p.worn.push(it.id); p.needs.moral = Math.min(100, p.needs.moral + 10);
+      J.sfx.win(); J.confetti(); $('shopMsg').textContent = `${it.e} ${it.label} pour ${p.name} !`; $('shopMsg').className = 'msg good';
+    } else { p.worn = p.worn.includes(it.id) ? p.worn.filter(x => x !== it.id) : [...p.worn, it.id]; J.sfx.tick(); }
+    $('shopCarrots').textContent = p.carrots; saveClub(); renderShop();
   };
-  $('stableQuit').onclick = menu;
+  $('shopQuit').onclick = showMenu;
 
-  menu();
+  /* ================= ÉCURIE : SOINS ================= */
+  const TOOLS = [
+    {id:'foin', e:'🌾', label:'Foin'}, {id:'granules', e:'🥣', label:'Granulés'}, {id:'eau', e:'💧', label:'Eau'},
+    {id:'brosse', e:'🪮', label:'Brosse', sub:'frotte'}, {id:'douche', e:'🚿', label:'Douche', sub:'frotte'}, {id:'fourche', e:'🧹', label:'Litière', sub:'touche le crottin'},
+    {id:'calin', e:'🤗', label:'Câlin'}, {id:'carotte', e:'🥕', label:'Carotte', sub:'1 🥕'}, {id:'pomme', e:'🍎', label:'Pomme', sub:'3 🥕'},
+    {id:'pre', e:'🌳', label:'Au pré'}, {id:'veto', e:'🩺', label:'Vétérinaire', pro:1}, {id:'marechal', e:'🔨', label:'Maréchal', pro:1}
+  ];
+  const TIPS = {foin:'Touche le poney ou la mangeoire pour donner du foin', granules:'Touche le poney pour donner des granulés', eau:'Touche le seau pour le remplir',
+    brosse:'Frotte ton doigt sur le poney pour le brosser', douche:'Frotte ton doigt sur le poney pour le laver', fourche:'Touche chaque crottin pour nettoyer la litière',
+    calin:'Touche le poney pour lui faire un câlin', carotte:'Touche le poney pour lui donner une carotte', pomme:'Touche le poney pour lui donner une pomme'};
+  const POOPS = [[.17, .95], [.31, .985], [.66, .96], [.80, .92], [.06, .9], [.55, .99]];
+  let tool = 'foin', stableRaf = 0, fx = [], stepState = null;
+  let scene = {eat: 0, food: 0, drink: 0, water: 0, wet: 0, meadow: 0, toolE: '', toolT: 0, toolX: 0, toolY: 0};
+  function geo(w, h){ const floor = h * .56, s = Math.min(w / 400, h / 290); return {floor, s, px: w * .45, py: h * .93, troughX: w * .87, bucketX: w * .1 + 40 * s}; }
+
+  function openStable(){
+    stopAll();
+    const p = P(); tick(p); saveClub();
+    scene = {eat: 0, food: 0, drink: 0, water: 0, wet: 0, meadow: 0, toolE: '', toolT: 0, toolX: 0, toolY: 0}; fx = [];
+    $('stableName').textContent = `${me().avatar} ${p.name}`;
+    $('tools').innerHTML = TOOLS.map(t => `<button class="tool ${t.pro ? 'pro' : ''} ${tool === t.id ? 'sel' : ''}" data-tool="${t.id}"><span class="e">${t.e}</span>${t.label}${t.sub ? `<small>${t.sub}</small>` : ''}</button>`).join('');
+    endSteps(); renderNeeds();
+    const a = alerts(p); msg(a.length ? a[0][0] + ' ' + a[0][1] : (TIPS[tool] || ''), a.length ? 'bad' : '');
+    J.show('stable');
+    let last = performance.now();
+    const loop = now => { const dt = Math.min(.05, (now - last) / 1000); last = now; drawStable(now / 1000, dt); stableRaf = requestAnimationFrame(loop); };
+    stableRaf = requestAnimationFrame(loop);
+  }
+  const poopCount = box => Math.max(0, Math.min(POOPS.length, Math.ceil((100 - box) / 15) - 1));
+  function drawStable(t, dt){
+    const p = P(), n = p.needs;
+    const {ctx, w, h} = fit($('stableCanvas')), G = geo(w, h);
+    if (scene.meadow > 0){
+      scene.meadow -= dt;
+      PD.meadow(ctx, w, h, G.floor + 40, 0, t);
+      const lap = (6 - Math.max(0, scene.meadow)) / 6, x = w * (.15 + .7 * (.5 - .5 * Math.cos(lap * Math.PI * 2)));
+      const dir = Math.sin(lap * Math.PI * 2) >= 0 ? 1 : -1;
+      ctx.save(); ctx.translate(x, 0); ctx.scale(dir, 1);
+      PD.pony(ctx, 0, G.py, G.s * .85, t, p, {run: true, speed: 12, mood: 'happy'});
+      ctx.restore();
+      if (scene.meadow <= 0) msg(`${p.name} s'est bien amusé au pré ! 😊`, 'good');
+    } else {
+      PD.stable(ctx, w, h, G.floor, p.name);
+      PD.hayBale(ctx, w * .015, G.floor + 4, G.s * .8);
+      PD.trough(ctx, G.troughX, G.floor + 36 * G.s, G.s, scene.food);
+      PD.bucket(ctx, G.bucketX, h * .97, G.s * .85, Math.min(1, n.soif / 100 + scene.water));
+      POOPS.slice(0, poopCount(n.box)).forEach(([fx2, fy]) => PD.poop(ctx, fx2 * w, fy * h, G.s * .85, t));
+      let px = G.px;
+      if (scene.eat > 0) px = G.px + 20 * G.s;
+      const happy = scene.eat > 0 || fx.some(f => f.e === '💖' || f.e === '💗');
+      ctx.save();
+      if (scene.drink > 0){ px = G.bucketX + 150 * G.s; ctx.translate(px, 0); ctx.scale(-1, 1); ctx.translate(-px, 0); }
+      PD.pony(ctx, px, G.py, G.s, t, p, {mood: happy ? 'happy' : mood(p), dirt: Math.max(0, (60 - n.pansage) / 60) * .9, flies: n.box < 30, wet: scene.wet});
+      ctx.restore();
+    }
+    if (stepState){ ctx.font = `${76 * G.s}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic'; ctx.fillText(stepState.who, w * .88, G.py - 6); }
+    if (scene.toolT > 0){ scene.toolT -= dt; ctx.font = `${46 * G.s}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.globalAlpha = Math.min(1, scene.toolT * 2); ctx.fillText(scene.toolE, scene.toolX, scene.toolY + Math.sin(t * 18) * 4); ctx.globalAlpha = 1; }
+    if (scene.eat > 0){ scene.eat -= dt; scene.food = Math.max(0, scene.food - dt * .3); if (Math.random() < .05) J.tone(240 + Math.random() * 60, .05, 'square', 0, .04); }
+    else scene.food = Math.max(0, scene.food - dt * .05);
+    if (scene.drink > 0){ scene.drink -= dt; if (Math.random() < .04) J.tone(500, .06, 'sine', 0, .04); }
+    scene.water = Math.max(0, scene.water - dt * .3); scene.wet = Math.max(0, scene.wet - dt * .2);
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    fx.forEach(f => { f.life -= dt; f.y -= f.vy * dt * 60; f.x += (f.vx || 0) * dt * 60; ctx.globalAlpha = Math.max(0, Math.min(1, f.life)); ctx.font = `${f.size}px serif`; ctx.fillText(f.e, f.x, f.y); });
+    ctx.globalAlpha = 1; fx = fx.filter(f => f.life > 0);
+  }
+  function renderNeeds(){
+    const p = P();
+    $('needs').innerHTML = NEEDS.map(nd => { const v = Math.round(p.needs[nd.k]); const col = v > 60 ? '#2fbf71' : v > 35 ? '#ffb703' : '#ff5a5f';
+      return `<div class="need"><span class="ic">${nd.ic}</span>${nd.label}<div class="bar"><i style="width:${v}%;background:${col}"></i></div></div>`; }).join('');
+    $('stableCarrots').textContent = p.carrots;
+  }
+  function msg(t, cls = ''){ $('stableMsg').textContent = t; $('stableMsg').className = 'stableMsg ' + cls; }
+  function add(k, v){ const n = P().needs; n[k] = Math.max(5, Math.min(100, n[k] + v)); }
+  function hearts(x, y, nb = 4, e = '💖'){ for (let i = 0; i < nb; i++) fx.push({x: x + (Math.random() - .5) * 60, y, e, size: 22 + Math.random() * 10, life: 1.3, vy: .6 + Math.random() * .8, vx: (Math.random() - .5) * .6}); }
+  function showTool(e, x, y, dur = 1.2){ Object.assign(scene, {toolE: e, toolX: x, toolY: y, toolT: dur}); }
+  function after(){ renderNeeds(); saveClub(); }
+
+  $('tools').onclick = e => {
+    const b = e.target.closest('[data-tool]'); if (!b || stepState || scene.meadow > 0) return;
+    const id = b.dataset.tool; J.sfx.tick();
+    if (id === 'veto') return startVet();
+    if (id === 'marechal') return startFarrier();
+    if (id === 'pre') return goMeadow();
+    tool = id; document.querySelectorAll('.tool').forEach(x => x.classList.toggle('sel', x === b));
+    msg(TIPS[id] || '');
+  };
+  function point(e){ const r = $('stableCanvas').getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top, w: r.width, h: r.height}; }
+  function onPony(q){ const G = geo(q.w, q.h); return q.x > G.px - 100 * G.s && q.x < G.px + 120 * G.s && q.y > G.py - 225 * G.s && q.y < G.py + 10; }
+  let rubbing = false, rubCount = 0, lastRub = 0;
+  $('stagebox').addEventListener('pointerdown', e => {
+    if (scene.meadow > 0) return;
+    const q = point(e), G = geo(q.w, q.h), p = P(), n = p.needs;
+    if (stepState){ if (onPony(q)) stepNext(); return; }
+    // crottins
+    const nb = poopCount(n.box);
+    for (let i = nb - 1; i >= 0; i--){
+      const [fx2, fy] = POOPS[i];
+      if (Math.hypot(q.x - fx2 * q.w, q.y - (fy * q.h - 10)) < 30 * G.s + 14 && (tool === 'fourche' || !onPony(q))){
+        n.box = Math.min(100, 100 - 15 * nb + 15);
+        J.tone(180, .08, 'triangle', 0, .08); showTool('🧹', q.x, q.y - 24, .6);
+        fx.push({x: q.x, y: q.y - 20, e: '✨', size: 26, life: .8, vy: .8});
+        const left = poopCount(n.box);
+        if (left === 0){ n.box = 100; msg('La litière est toute propre ! ✨', 'good'); J.sfx.good(); } else msg(`Encore ${left} crottin${left > 1 ? 's' : ''} à ramasser`);
+        return after();
+      }
+    }
+    if (tool === 'fourche'){ return msg(nb ? 'Touche les crottins sur la paille' : 'La litière est déjà propre ✨'); }
+    if (tool === 'eau'){
+      if (Math.hypot(q.x - G.bucketX, q.y - (q.h * .97 - 30 * G.s)) < 70 * G.s || onPony(q)){
+        if (n.soif >= 98) return msg(`${p.name} n'a plus soif.`);
+        scene.water = 1; scene.drink = 2.4; add('soif', 100); add('moral', 3);
+        J.tone(700, .2, 'sine', 0, .06); J.tone(900, .25, 'sine', .15, .06);
+        msg(`Glou glou… ${p.name} boit de l'eau fraîche 💧`, 'good'); return after();
+      }
+      return msg(TIPS.eau);
+    }
+    if (tool === 'foin' && (onPony(q) || (Math.abs(q.x - G.troughX) < 70 * G.s && q.y > G.floor))){
+      if (n.faim >= 98) return msg(`${p.name} n'a plus faim.`);
+      scene.food = 1; scene.eat = 3; add('faim', 25); msg('Miam, du bon foin ! 🌾', 'good'); return after();
+    }
+    if (!onPony(q)) return;
+    if (tool === 'brosse' || tool === 'douche'){ rubbing = true; rub(q); return; }
+    if (tool === 'granules'){
+      if (n.faim >= 98) return msg(`${p.name} n'a plus faim.`);
+      scene.food = 2; scene.eat = 2.5; add('faim', 15); add('moral', 3); msg('Crunch crunch, des granulés ! 🥣', 'good'); return after();
+    }
+    if (tool === 'calin'){ add('moral', 4); hearts(q.x, q.y, 3, '💗'); J.tone(880, .12, 'sine', 0, .07); msg(`${p.name} adore les câlins 🤗`, 'good'); return after(); }
+    if (tool === 'carotte' || tool === 'pomme'){
+      const cost = tool === 'pomme' ? 3 : 1;
+      if (p.carrots < cost){ J.sfx.bad(); return msg('Plus assez de carottes : gagne-en à la course ! 🏇', 'bad'); }
+      p.carrots -= cost; scene.eat = 2; add('faim', tool === 'pomme' ? 8 : 5); add('moral', tool === 'pomme' ? 18 : 9);
+      showTool(tool === 'pomme' ? '🍎' : '🥕', G.px + 122 * G.s, G.py - 128 * G.s, 1.6);
+      hearts(G.px + 80 * G.s, G.py - 200 * G.s, 5);
+      J.tone(300, .08, 'square', 0, .05); J.tone(260, .08, 'square', .12, .05); J.tone(300, .08, 'square', .24, .05);
+      msg(`Miam ! ${p.name} adore ça.`, 'good'); return after();
+    }
+  });
+  window.addEventListener('pointermove', e => { if (rubbing){ const q = point(e); if (onPony(q)) rub(q); } });
+  window.addEventListener('pointerup', () => { rubbing = false; });
+  function rub(q){
+    const now = performance.now(); if (now - lastRub < 50) return; lastRub = now;
+    const p = P(), shower = tool === 'douche';
+    fx.push({x: q.x + (Math.random() - .5) * 24, y: q.y, e: shower ? (Math.random() < .5 ? '💧' : '🫧') : (Math.random() < .5 ? '✨' : '⭐'), size: 18 + Math.random() * 10, life: .8, vy: shower ? -.6 : 1});
+    showTool(shower ? '🚿' : '🪮', q.x + 26, q.y - 26, .3);
+    if (shower) scene.wet = Math.min(1, scene.wet + .05);
+    rubCount++;
+    if (rubCount % 4 === 0){ add('pansage', shower ? 4 : 3); add('moral', .5); J.tone(shower ? 600 + Math.random() * 300 : 1200 + Math.random() * 400, .05, 'sine', 0, .04); after(); }
+    if (p.needs.pansage >= 100 && rubCount % 40 === 0) msg(`${p.name} brille comme une étoile ! ✨`, 'good');
+  }
+  function goMeadow(){
+    const p = P();
+    if (sick(p)){ J.sfx.bad(); return msg(`${p.name} est malade : appelle d'abord le vétérinaire 🩺`, 'bad'); }
+    scene.meadow = 6; add('moral', 25); add('faim', -5); add('soif', -8); add('pansage', -8); after();
+    msg(`Au pré ! ${p.name} galope dans l'herbe 🌳`); J.sfx.choo();
+  }
+
+  /* ---------- véto et maréchal : étapes guidées ---------- */
+  function startSteps(who, list, onDone){
+    stepState = {who, list, i: 0, onDone};
+    $('tools').style.display = 'none'; $('steps').classList.add('on');
+    $('stepWho').textContent = who; J.dots($('stepDots'), list.length);
+    showStep();
+  }
+  function showStep(){ const s = stepState.list[stepState.i]; $('stepTxt').textContent = s.t; $('stepSub').textContent = 'Touche le poney ou le bouton'; $('stepBtn').textContent = s.btn || s.t.split(' ')[0] + ' OK'; J.cur($('stepDots'), stepState.i); }
+  function stepNext(){
+    if (!stepState || stepState.busy) return;
+    const s = stepState.list[stepState.i];
+    const r = $('stableCanvas').getBoundingClientRect(), G = geo(r.width, r.height);
+    showTool(s.t.split(' ')[0], G.px + s.x * G.s, G.py - s.y * G.s, 1.2);
+    if (s.fx) s.fx();
+    J.dot($('stepDots'), stepState.i, 'ok');
+    $('stepSub').textContent = s.after || '';
+    stepState.busy = true;
+    setTimeout(() => {
+      if (!stepState) return;
+      stepState.busy = false; stepState.i++;
+      if (stepState.i >= stepState.list.length){ const done = stepState.onDone; endSteps(); done(); } else showStep();
+    }, s.wait || 1200);
+  }
+  function endSteps(){ stepState = null; $('steps').classList.remove('on'); $('tools').style.display = ''; }
+  $('stepBtn').onclick = stepNext;
+
+  function startVet(){
+    const p = P(), ill = sick(p), vac = Date.now() > p.vaccin;
+    const list = [
+      {t: '🌡️ Prends sa température', x: -70, y: 95, after: ill ? '39,6 °C : il a de la fièvre !' : '37,8 °C : température normale.', wait: 1600},
+      {t: '🩺 Écoute son cœur', x: 20, y: 85, after: 'Boum-boum… son cœur bat bien.', wait: 1700, fx: () => [0, .28, .9, 1.18].forEach(d => J.tone(90, .15, 'sine', d, .3))},
+      {t: '🔦 Regarde ses yeux et ses dents', x: 118, y: 160, after: 'Les yeux brillent, les dents sont propres.'}
+    ];
+    if (ill) list.push({t: '💊 Donne-lui son médicament', x: 124, y: 128, after: 'Il a tout avalé, bravo !'});
+    if (vac) list.push({t: '💉 Fais son vaccin', x: 30, y: 155, after: 'Piqûre faite, il a été très courageux !'});
+    list.push({t: '🍬 Une friandise pour le courage', x: 124, y: 130, after: 'Miam !', btn: '🍬 Donner'});
+    msg(ill ? `Le vétérinaire arrive pour soigner ${p.name}.` : (vac ? 'Le vétérinaire vient faire le vaccin.' : 'Visite de contrôle chez le vétérinaire.'));
+    startSteps('🧑‍⚕️', list, () => {
+      p.needs.sante = 100; add('moral', 10); if (vac || ill) p.vaccin = Math.max(p.vaccin, Date.now() + 7 * DAY);
+      const r = $('stableCanvas').getBoundingClientRect(); hearts(geo(r.width, r.height).px, r.height * .4, 6); J.sfx.win();
+      msg(ill ? `${p.name} est guéri ! ❤️` : `${p.name} est en pleine santé ! Prochain vaccin dans 7 jours 💉`, 'good'); after();
+    });
+  }
+  function startFarrier(){
+    const p = P(), feet = ['avant gauche', 'avant droit', 'arrière gauche', 'arrière droit'], list = [];
+    feet.forEach((f, i) => {
+      const x = i < 2 ? 46 : -44;
+      list.push({t: `🪝 Cure le sabot ${f}`, btn: '🪝 Curer', x, y: 8, after: 'Les cailloux sont partis.', fx: () => { J.tone(400, .08, 'sawtooth', 0, .04); J.tone(300, .08, 'sawtooth', .1, .04); }});
+      list.push({t: `🔨 Pose le fer ${f}`, btn: '🔨 Taper', x, y: 0, after: 'Tac tac tac ! Fer posé.', fx: () => [0, .25, .5].forEach(d => J.tone(1500, .07, 'square', d, .06))});
+    });
+    msg(`Le maréchal-ferrant s'occupe des sabots de ${p.name}.`);
+    startSteps('👨‍🔧', list, () => { p.needs.sabots = 100; add('moral', 5); J.sfx.win(); msg(`Quatre fers tout neufs pour ${p.name} ! 🧲`, 'good'); after(); });
+  }
+  $('stableQuit').onclick = () => { endSteps(); showMenu(); };
+
+  /* ================= COURSE D'OBSTACLES ================= */
+  let R = null, runRaf = 0;
+  const GRAV = 2400, JUMP = 840;
+  const ponyScale = h => Math.max(.5, Math.min(.95, h / 720));
+  function startRun(){
+    stopAll(); J.show('run'); $('endcard').classList.remove('on'); $('runHint').style.display = '';
+    R = {cv: $('game'), t: 0, x: 0, speed: 330, y: 0, vy: 0, jumps: 0, hearts: 3, carrots: 0, obstacles: [], items: [], nextObs: 600, nextItem: 260, hurt: 0, over: false, sparks: [], dust: []};
+    hud();
+    let last = performance.now();
+    const loop = now => { const dt = Math.min(.033, (now - last) / 1000); last = now; if (!R) return; if (!R.over) step(dt); draw(); runRaf = requestAnimationFrame(loop); };
+    runRaf = requestAnimationFrame(loop);
+  }
+  function stopRun(){ cancelAnimationFrame(runRaf); R = null; }
+  function jump(){ if (!R || R.over) return; $('runHint').style.display = 'none'; if (R.jumps < 2){ R.vy = R.jumps ? JUMP * .8 : JUMP; R.jumps++; J.tone(R.jumps === 1 ? 520 : 700, .1, 'triangle', 0, .08); } }
+  $('game').addEventListener('pointerdown', e => { e.preventDefault(); jump(); });
+  window.addEventListener('keydown', e => { if ((e.code === 'Space' || e.code === 'ArrowUp') && R){ e.preventDefault(); jump(); } });
+  function step(dt){
+    const r = R.cv.getBoundingClientRect(), w = r.width, h = r.height, k = ponyScale(h), px = Math.max(110, w * .18);
+    R.t += dt; R.speed = Math.min(620, 330 + R.x / 40);
+    const dx = R.speed * dt; R.x += dx;
+    R.vy -= GRAV * dt; R.y += R.vy * dt;
+    if (R.y <= 0){ if (R.jumps) for (let i = 0; i < 6; i++) R.dust.push({x: px + (Math.random() - .5) * 60, y: 0, vx: -Math.random() * 2, vy: Math.random() * 2, life: .5}); R.y = 0; R.vy = 0; R.jumps = 0; }
+    R.nextObs -= dx; R.nextItem -= dx;
+    if (R.nextObs <= 0){
+      const kind = R.x > 1500 && Math.random() < .3 ? 'double' : (Math.random() < .3 ? 'haie' : 'barre');
+      const hgt = (kind === 'haie' ? 50 : kind === 'double' ? 56 : 44 + Math.random() * 22) * k * 1.2;
+      const wid = kind === 'double' ? 120 * k : kind === 'haie' ? 54 * k : 30;
+      R.obstacles.push({x: w + 40, w: wid, h: hgt, kind, hit: false, col: J.pick(['#e63946', '#3a86ff', '#2fbf71', '#ff9f43'])});
+      R.nextObs = Math.max(380, 780 - R.x / 25) + Math.random() * 380;
+      if (Math.random() < .55) R.items.push({x: w + 40 + wid / 2, y: hgt + 100 * k + Math.random() * 40, e: Math.random() < .12 ? '🍎' : '🥕'});
+    }
+    if (R.nextItem <= 0){ R.items.push({x: w + 30, y: Math.random() < .5 ? 40 : (150 + Math.random() * 60) * k, e: Math.random() < .1 ? '🍎' : '🥕'}); R.nextItem = 280 + Math.random() * 380; }
+    R.obstacles.forEach(o => o.x -= dx); R.items.forEach(i => i.x -= dx);
+    R.obstacles = R.obstacles.filter(o => o.x > -200); R.items = R.items.filter(i => i.x > -60 && !i.got);
+    const box = {l: px - 50 * k, r: px + 70 * k, b: R.y, t: R.y + 150 * k};
+    if (R.hurt > 0) R.hurt -= dt;
+    for (const o of R.obstacles){
+      if (o.hit || R.hurt > 0) continue;
+      if (box.r - 18 * k > o.x && box.l + 24 * k < o.x + o.w && box.b < o.h - 4){ o.hit = true; R.hurt = 1.4; R.hearts--; J.sfx.bad(); hud(); if (R.hearts <= 0) return endRun(); }
+    }
+    for (const it of R.items){
+      if (it.x > box.l && it.x < box.r + 20 && it.y > box.b - 10 && it.y < box.t + 20){ it.got = true; const n = it.e === '🍎' ? 3 : 1; R.carrots += n; J.sfx.coin(); hud(); R.sparks.push({x: it.x, y: it.y, life: .7, txt: '+' + n}); }
+    }
+    R.sparks.forEach(s => s.life -= dt); R.sparks = R.sparks.filter(s => s.life > 0);
+    R.dust.forEach(d => { d.life -= dt; d.x += d.vx; d.y += d.vy; }); R.dust = R.dust.filter(d => d.life > 0);
+    $('dist').textContent = Math.floor(R.x / 40);
+  }
+  function draw(){
+    const {ctx, w, h} = fit(R.cv), k = ponyScale(h);
+    const ground = h - Math.max(70, h * .15);
+    PD.meadow(ctx, w, h, ground, R.x, R.t);
+    ctx.fillStyle = '#d9b27a'; ctx.fillRect(0, ground + 6, w, 30); ctx.fillStyle = 'rgba(160,110,60,.35)';
+    const o = R.x % 40; for (let i = -1; i < w / 40 + 1; i++) ctx.fillRect(i * 40 - o, ground + 18, 14, 3);
+    const o2 = R.x % 140; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#c9d2dc'; ctx.lineWidth = 2;
+    for (let i = -1; i < w / 140 + 2; i++){ const fx2 = i * 140 - o2; ctx.fillRect(fx2, ground - 50, 8, 56); ctx.strokeRect(fx2, ground - 50, 8, 56); }
+    ctx.fillRect(0, ground - 44, w, 7); ctx.fillRect(0, ground - 24, w, 7);
+    const base = ground + 20;
+    R.obstacles.forEach(ob => drawObstacle(ctx, ob, base));
+    ctx.font = `${Math.round(38 * Math.max(.8, k))}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    R.items.forEach(it => ctx.fillText(it.e, it.x, base - it.y + Math.sin(R.t * 5 + it.x) * 4));
+    ctx.fillStyle = 'rgba(200,160,100,.6)'; R.dust.forEach(d => { ctx.globalAlpha = d.life * 2; ctx.beginPath(); ctx.arc(d.x, base - d.y, 6, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
+    const px = Math.max(110, w * .18);
+    if (R.over || !(R.hurt > 0 && Math.floor(R.t * 12) % 2))
+      PD.pony(ctx, px, base - R.y, k, R.t, P(), {run: !R.over && R.y === 0, speed: 8 + R.speed / 60, tilt: R.y > 0 ? -Math.max(-.25, Math.min(.25, R.vy / 3000)) : 0, mood: R.over ? 'happy' : null});
+    ctx.font = 'bold 28px Fredoka, sans-serif'; ctx.fillStyle = '#e85d04';
+    R.sparks.forEach(s => { ctx.globalAlpha = s.life / .7; ctx.fillText(s.txt, s.x, base - s.y - (0.7 - s.life) * 60); }); ctx.globalAlpha = 1;
+  }
+  function drawObstacle(ctx, o, base){
+    ctx.lineWidth = 2.5; ctx.strokeStyle = '#4a3b30';
+    if (o.kind === 'haie'){
+      ctx.fillStyle = '#8b5a2b'; ctx.fillRect(o.x + 4, base - o.h * .35, o.w - 8, o.h * .35);
+      ['#2b8a3e', '#37b24d', '#51cf66'].forEach((c, i) => { ctx.fillStyle = c; for (let j = 0; j < 3; j++){ ctx.beginPath(); ctx.arc(o.x + o.w * (.2 + j * .3), base - o.h * (.45 + i * .18), o.w * .24, 0, 7); ctx.fill(); } });
+      PD.flower(ctx, o.x + o.w * .3, base - o.h * .8, '#ff8fab'); PD.flower(ctx, o.x + o.w * .7, base - o.h * .6, '#ffffff');
+      return;
+    }
+    const bars = o.kind === 'double' ? [o.x, o.x + o.w - 30] : [o.x];
+    bars.forEach(bx => {
+      [bx - 6, bx + 26].forEach(sx => { ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.roundRect(sx, base - o.h - 14, 10, o.h + 14, 3); ctx.fill(); ctx.stroke(); ctx.fillStyle = o.col; ctx.fillRect(sx + 1, base - o.h - 12, 8, 6); });
+      [0, .5].forEach(f => { const yy = base - o.h + f * o.h; for (let s = 0; s < 5; s++){ ctx.fillStyle = s % 2 ? '#fff' : o.col; ctx.fillRect(bx - 10 + s * 10, yy, 10, 8); } ctx.strokeRect(bx - 10, yy, 50, 8); });
+    });
+    if (o.kind === 'double'){ const g = ctx.createLinearGradient(0, base - 10, 0, base); g.addColorStop(0, '#74c0fc'); g.addColorStop(1, '#1c7ed6'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(o.x + 40, base - 9, Math.max(10, o.w - 70), 9, 4); ctx.fill(); }
+  }
+  function hud(){ $('hearts').textContent = '❤️'.repeat(Math.max(0, R.hearts)) + '🤍'.repeat(3 - Math.max(0, R.hearts)); $('runCarrots').textContent = R.carrots; }
+  function endRun(){
+    R.over = true;
+    const p = P(), m = Math.floor(R.x / 40), rec = m > p.best;
+    p.carrots += R.carrots; if (rec) p.best = m;
+    add('faim', -6); add('soif', -10); add('pansage', -12); add('moral', 10); add('sabots', -2); saveClub();
+    $('endEmoji').textContent = rec ? '🏆' : '🐴';
+    $('endTitle').textContent = rec ? 'Nouveau record !' : 'Bravo, belle course !';
+    $('endLine').textContent = `${p.name} a galopé ${m} m et ramassé ${R.carrots} 🥕 (${p.carrots} en tout). Après l'effort, il a soif et il est tout poussiéreux !`;
+    $('endcard').classList.add('on');
+    if (rec || R.carrots >= 10){ J.sfx.win(); J.confetti(); } else J.sfx.lose();
+  }
+  $('runAgain').onclick = () => { const p = P(); if (p.needs.faim < 15 || p.needs.soif < 15) return openStable(); startRun(); };
+  $('runStable').onclick = openStable;
+  $('runMenu').onclick = showMenu;
+  $('runQuit').onclick = () => { if (R && !R.over && R.carrots){ P().carrots += R.carrots; saveClub(); } showMenu(); };
+
+  /* ================= DÉMARRAGE ================= */
+  saveClub();
+  if (club.players.length === 1 && club.current) showMenu(); else showWho();
   J.registerSW();
 })();
 </script>
