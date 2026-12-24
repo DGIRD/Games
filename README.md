@@ -22,6 +22,8 @@ Portail de jeux pour enfants, pensé pour tablette. Il s'installe comme une appl
 3. Lancer depuis l'icône : les deux jeux marchent ensuite hors connexion.
 
 Une tablette où le Pendu était déjà installé ouvre directement le portail, rien à réinstaller.
+**Pour s'amuser**
+- **🐴 Le Poney Club** (`poney/`) : on crée son poney (nom, robe, crinière, taches), on fait une course d'obstacles pour ramasser des carottes, puis à l'écurie on le brosse, le nourrit et on lui achète des accessoires (ruban, selle, couronne, corne de licorne, ailes…). Tout est gardé sur la tablette.
 
 ## Mots de la semaine
 
