@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Le Serpent Gourmand</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#d3f9d8">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#37b24d; --bg:linear-gradient(180deg,#e6fcf5 0%,#f4fce3 60%,#fff9db 100%)}
+  #play{padding:10px;justify-content:flex-start}
+  .board{position:relative;touch-action:none;border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.12);border:6px solid #2b8a3e}
+  .board canvas{display:block}
+  .over{position:absolute;inset:0;display:none;place-items:center;background:rgba(255,255,255,.75);text-align:center;font-weight:700;font-size:26px}
+  .over.on{display:grid}
+  .pad{display:grid;grid-template-columns:repeat(3,76px);grid-template-rows:repeat(2,66px);gap:8px;margin-top:12px}
+  .pad button{border:none;border-radius:18px;background:#fff;font-size:32px;box-shadow:0 5px 0 #a9d8b0;cursor:pointer;touch-action:manipulation}
+  .pad button:active{transform:translateY(4px);box-shadow:0 1px 0 #a9d8b0}
+  .pad .up{grid-column:2;grid-row:1} .pad .left{grid-column:1;grid-row:2} .pad .down{grid-column:2;grid-row:2} .pad .right{grid-column:3;grid-row:2}
+  .help{font-size:17px;color:var(--muted);text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🐍 Le Serpent Gourmand</h1>
+  <p class="sub">Mange les pommes pour grandir, sans te mordre la queue !</p>
+  <div class="card"><h2>Vitesse</h2><div class="opts" id="speedOpts"></div></div>
+  <div class="card"><h2>Les bords</h2><div class="opts" id="wallOpts"></div></div>
+  <button class="go" id="startBtn">🍎 Miam, on joue !</button>
+  <div class="week" id="best"></div>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="pill">🍎 <span id="score">0</span></div>
+    <button class="quit" id="pauseBtn">⏸️</button>
+  </div>
+  <div class="board" id="board"><canvas id="cv"></canvas><div class="over" id="over"><div id="overTxt"></div></div></div>
+  <div class="help" id="help">Glisse ton doigt dans une direction, ou utilise les flèches</div>
+  <div class="pad" id="pad">
+    <button class="up" data-d="0,-1">⬆️</button><button class="left" data-d="-1,0">⬅️</button><button class="down" data-d="0,1">⬇️</button><button class="right" data-d="1,0">➡️</button>
+  </div>
+</section>
+
+<script src="../commun/jeux.js"></script>
+<script>
+(() => {
+  const {$} = J;
+  const store = J.store('snake');
+  const SPEEDS = {lent:{big:'🐢', label:'Tortue', ms:230}, normal:{big:'🐇', label:'Lapin', ms:160}, rapide:{big:'🚀', label:'Fusée', ms:105}};
+  const WALLS = {magiques:{big:'✨', label:'Murs magiques', sub:'on ressort de l\'autre côté'}, durs:{big:'🧱', label:'Vrais murs', sub:'attention aux bords !'}};
+  const N = 16;
+  let speed = store.get('speed', 'lent'), walls = store.get('walls', 'magiques');
+
+  function renderMenu(){
+    $('speedOpts').innerHTML = Object.entries(SPEEDS).map(([k, s]) => `<button class="opt ${speed === k ? 'sel' : ''}" data-speed="${k}"><span class="big">${s.big}</span>${s.label}</button>`).join('');
+    $('wallOpts').innerHTML = Object.entries(WALLS).map(([k, s]) => `<button class="opt ${walls === k ? 'sel' : ''}" data-walls="${k}"><span class="big">${s.big}</span>${s.label}<small>${s.sub}</small></button>`).join('');
+    const b = store.get('best:' + speed + walls, 0);
+    $('best').textContent = b ? `🏅 Record : ${b} 🍎` : '';
+  }
+  document.querySelector('#menu').addEventListener('click', e => {
+    const b = e.target.closest('[data-speed],[data-walls]'); if (!b) return;
+    if (b.dataset.speed){ speed = b.dataset.speed; store.set('speed', speed); }
+    if (b.dataset.walls){ walls = b.dataset.walls; store.set('walls', walls); }
+    J.sfx.tick(); renderMenu();
+  });
+
+  let st = null, raf = 0, side = 300, cell = 20;
+  function layout(){
+    side = Math.floor(Math.min(window.innerWidth - 32, window.innerHeight - 270, 640) / N) * N;
+    cell = side / N;
+    const cv = $('cv'), d = window.devicePixelRatio || 1;
+    cv.style.width = cv.style.height = side + 'px'; cv.width = cv.height = Math.round(side * d);
+    cv.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+  }
+  window.addEventListener('resize', () => st && layout());
+
+  function start(){
+    const mid = N >> 1;
+    st = {snake: [{x: mid - 1, y: mid}, {x: mid - 2, y: mid}, {x: mid - 3, y: mid}], dir: {x: 1, y: 0}, queue: [], score: 0, food: null, bonus: null,
+          last: performance.now(), acc: 0, over: false, paused: false, started: false, grow: 0, eatFx: []};
+    placeFood();
+    $('score').textContent = 0; $('pauseBtn').textContent = '⏸️';
+    J.show('play'); layout();
+    overlay('Touche une flèche ou glisse ton doigt pour partir !');
+    cancelAnimationFrame(raf); raf = requestAnimationFrame(loop);
+  }
+  function overlay(html){ $('overTxt').innerHTML = html; $('over').classList.toggle('on', !!html); }
+  const free = () => { let p; do { p = {x: J.rnd(0, N - 1), y: J.rnd(0, N - 1)}; } while (st.snake.some(s => s.x === p.x && s.y === p.y) || (st.food && st.food.x === p.x && st.food.y === p.y)); return p; };
+  function placeFood(){ st.food = free(); st.food.e = J.pick(['🍎', '🍎', '🍓', '🍐', '🍌']); }
+
+  function turn(dx, dy){
+    if (!st || st.over) return;
+    if (!st.started){ st.started = true; overlay(''); st.last = performance.now(); }
+    if (st.paused) return;
+    const last = st.queue.length ? st.queue[st.queue.length - 1] : st.dir;
+    if (last.x === -dx && last.y === -dy) return; // pas de demi-tour
+    if (last.x === dx && last.y === dy) return;
+    if (st.queue.length < 3) st.queue.push({x: dx, y: dy});
+  }
+  $('pad').addEventListener('pointerdown', e => { const b = e.target.closest('[data-d]'); if (!b) return; e.preventDefault(); const [dx, dy] = b.dataset.d.split(',').map(Number); turn(dx, dy); });
+  window.addEventListener('keydown', e => {
+    if (!st || !$('play').classList.contains('on')) return;
+    const m = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.key];
+    if (m){ e.preventDefault(); turn(...m); }
+    if (e.key === ' ') { e.preventDefault(); togglePause(); }
+  });
+  // glisser le doigt
+  let sw = null;
+  $('board').addEventListener('pointerdown', e => { sw = {x: e.clientX, y: e.clientY}; if (st && st.over) start(); });
+  window.addEventListener('pointermove', e => {
+    if (!sw) return;
+    const dx = e.clientX - sw.x, dy = e.clientY - sw.y;
+    if (Math.hypot(dx, dy) < 24) return;
+    if (Math.abs(dx) > Math.abs(dy)) turn(Math.sign(dx), 0); else turn(0, Math.sign(dy));
+    sw = {x: e.clientX, y: e.clientY};
+  });
+  window.addEventListener('pointerup', () => sw = null);
+  function togglePause(){ if (!st || st.over || !st.started) return; st.paused = !st.paused; $('pauseBtn').textContent = st.paused ? '▶️' : '⏸️'; overlay(st.paused ? '⏸️ Pause<br><small>touche ▶️ pour reprendre</small>' : ''); st.last = performance.now(); }
+  $('pauseBtn').onclick = togglePause;
+
+  function tick(){
+    if (st.queue.length) st.dir = st.queue.shift();
+    const h = st.snake[0];
+    let nx = h.x + st.dir.x, ny = h.y + st.dir.y;
+    if (walls === 'magiques'){ nx = (nx + N) % N; ny = (ny + N) % N; }
+    else if (nx < 0 || ny < 0 || nx >= N || ny >= N) return gameOver('Boum, le mur ! 🧱');
+    const willEat = st.food.x === nx && st.food.y === ny;
+    const body = st.snake.slice(0, st.grow > 0 || willEat ? st.snake.length : st.snake.length - 1);
+    if (body.some(s => s.x === nx && s.y === ny)) return gameOver('Aïe, tu t\'es mordu la queue ! 🐍');
+    st.snake.unshift({x: nx, y: ny});
+    if (willEat){
+      st.score++; st.grow += 1; $('score').textContent = st.score; J.sfx.coin();
+      st.eatFx.push({x: nx, y: ny, life: .6, txt: '+1'});
+      placeFood();
+      if (st.score % 5 === 0 && !st.bonus){ st.bonus = Object.assign(free(), {life: 6}); J.tone(1000, .15, 'triangle', 0, .08); }
+    } else if (st.bonus && st.bonus.x === nx && st.bonus.y === ny){
+      st.score += 3; st.grow += 2; $('score').textContent = st.score; J.sfx.win();
+      st.eatFx.push({x: nx, y: ny, life: .8, txt: '+3'}); st.bonus = null;
+    }
+    if (st.grow > 0) st.grow--; else st.snake.pop();
+  }
+  function gameOver(why){
+    st.over = true; J.sfx.lose();
+    const key = 'best:' + speed + walls, best = store.get(key, 0), rec = st.score > best;
+    if (rec){ store.set(key, st.score); setTimeout(() => { J.sfx.win(); J.confetti(); }, 500); }
+    overlay(`${why}<br><span style="font-size:40px">🍎 ${st.score}</span><br>${rec ? '🏆 Nouveau record !' : best ? `Record : ${best}` : ''}<br><button class="go" id="againBtn" style="margin-top:10px">🔁 Rejouer</button>`);
+    $('againBtn').onclick = start;
+  }
+  function loop(now){
+    if (!st) return;
+    const dt = now - st.last; st.last = now;
+    if (st.started && !st.paused && !st.over){
+      st.acc += dt;
+      const ms = Math.max(SPEEDS[speed].ms - st.score * 1.2, SPEEDS[speed].ms * .65);
+      while (st.acc >= ms && !st.over){ st.acc -= ms; tick(); }
+      if (st.bonus){ st.bonus.life -= dt / 1000; if (st.bonus.life <= 0) st.bonus = null; }
+    }
+    st.eatFx.forEach(f => f.life -= dt / 1000); st.eatFx = st.eatFx.filter(f => f.life > 0);
+    draw(now / 1000);
+    raf = requestAnimationFrame(loop);
+  }
+
+  function draw(t){
+    const ctx = $('cv').getContext('2d'), c = cell;
+    // herbe en damier
+    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++){ ctx.fillStyle = (x + y) % 2 ? '#b2f2bb' : '#c3fae8'; ctx.fillRect(x * c, y * c, c, c); }
+    if (walls === 'durs'){ ctx.strokeStyle = '#c92a2a'; ctx.lineWidth = 4; ctx.strokeRect(2, 2, side - 4, side - 4); }
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    // fruits
+    ctx.font = `${c * .8}px serif`;
+    ctx.fillText(st.food.e, (st.food.x + .5) * c, (st.food.y + .5) * c + Math.sin(t * 5) * c * .05);
+    if (st.bonus){ ctx.globalAlpha = st.bonus.life < 2 ? (Math.sin(t * 20) > 0 ? 1 : .3) : 1; ctx.fillText('🥕', (st.bonus.x + .5) * c, (st.bonus.y + .5) * c); ctx.globalAlpha = 1; }
+    // serpent : de la queue vers la tête
+    const S = st.snake, L = S.length;
+    for (let i = L - 1; i >= 0; i--){
+      const s = S[i], k = i / Math.max(1, L - 1);
+      const r = c * (i === 0 ? .5 : .44 - k * .1);
+      ctx.fillStyle = i % 2 ? '#37b24d' : '#51cf66'; ctx.strokeStyle = '#2b8a3e'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc((s.x + .5) * c, (s.y + .5) * c, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      if (i > 0 && i % 3 === 0){ ctx.fillStyle = '#ffd43b'; ctx.beginPath(); ctx.arc((s.x + .5) * c, (s.y + .5) * c, r * .3, 0, 7); ctx.fill(); }
+    }
+    // tête : yeux et langue
+    const h = S[0], d = st.dir, hx = (h.x + .5) * c, hy = (h.y + .5) * c;
+    const px = -d.y, py = d.x; // perpendiculaire
+    if (Math.sin(t * 6) > .3 && !st.over){ ctx.strokeStyle = '#e03131'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(hx + d.x * c * .45, hy + d.y * c * .45); ctx.lineTo(hx + d.x * c * .75, hy + d.y * c * .75); ctx.stroke(); }
+    [-1, 1].forEach(sd => {
+      const ex = hx + d.x * c * .18 + px * sd * c * .2, ey = hy + d.y * c * .18 + py * sd * c * .2;
+      ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(ex, ey, c * .14, 0, 7); ctx.fill();
+      ctx.fillStyle = '#212529'; ctx.beginPath(); ctx.arc(ex + d.x * c * .04, ey + d.y * c * .04, st.over ? c * .03 : c * .07, 0, 7); ctx.fill();
+    });
+    ctx.font = `bold ${c * .7}px Fredoka, sans-serif`; ctx.fillStyle = '#e8590c';
+    st.eatFx.forEach(f => { ctx.globalAlpha = Math.min(1, f.life * 2); ctx.fillText(f.txt, (f.x + .5) * c, (f.y + .5) * c - (1 - f.life) * c); }); ctx.globalAlpha = 1;
+  }
+
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = () => { cancelAnimationFrame(raf); st = null; renderMenu(); J.show('menu'); };
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>

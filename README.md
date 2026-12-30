@@ -24,6 +24,9 @@ Portail de jeux pour enfants, pensé pour tablette. Il s'installe comme une appl
 Une tablette où le Pendu était déjà installé ouvre directement le portail, rien à réinstaller.
 **Pour s'amuser**
 - **🐴 Le Poney Club** (`poney/`) : chaque joueur a son profil et son poney (nom, robe, crinière, marques). Mode animal virtuel : faim, soif, propreté, litière, fers, santé et moral baissent avec le temps réel ; on donne foin, granulés, eau, on brosse, on douche, on ramasse le crottin, on va au pré, on appelle le vétérinaire (température, cœur, médicament, vaccin tous les 7 jours) et le maréchal-ferrant (curer et ferrer les 4 sabots). La course d'obstacles rapporte des carottes pour les friandises et la sellerie. Dessins dans `poney/poney-dessin.js`.
+- **🃏 Le Memory des Chevaux** (`memory-chevaux/`) : 6, 8 ou 12 paires de chevaux dessinés (licorne, Pégase, pommelé…), seul (record de coups) ou à deux chacun son tour.
+- **🌿 Le Labyrinthe** (`labyrinthe/`) : labyrinthe nouveau à chaque partie (7×7 à 21×21), ramasser les carottes et rentrer à l'écurie ; mode nuit avec lanterne ; doigt ou flèches.
+- **🐍 Le Serpent Gourmand** (`snake/`) : snake avec 3 vitesses, murs magiques ou vrais murs, carotte bonus, record par mode.
 
 ## Mots de la semaine
 

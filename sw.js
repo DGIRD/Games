@@ -1,5 +1,5 @@
 // Cache hors-ligne du portail Mes Jeux
-const CACHE = "jeux-v12";
+const CACHE = "jeux-v13";
 const FILES = [
   "./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./pendu/", "./pendu/index.html", "./pendu/dictee.json",
@@ -11,7 +11,10 @@ const FILES = [
   "./bon-article/", "./bon-article/index.html",
   "./boulangerie/", "./boulangerie/index.html",
   "./suites/", "./suites/index.html",
-  "./poney/", "./poney/index.html", "./poney/poney-dessin.js"
+  "./poney/", "./poney/index.html", "./poney/poney-dessin.js",
+  "./memory-chevaux/", "./memory-chevaux/index.html",
+  "./labyrinthe/", "./labyrinthe/index.html",
+  "./snake/", "./snake/index.html"
 ];
 
 self.addEventListener("install", e => {

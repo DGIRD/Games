@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Le Memory des Chevaux</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#ffd9ec">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#d95d8f; --bg:linear-gradient(180deg,#ffe0ef 0%,#fff5fa 55%,#e3f4d3 100%)}
+  #play{padding:10px 10px;justify-content:flex-start}
+  .score2{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+  .pl{background:#fff;border-radius:999px;padding:5px 16px;font-weight:700;font-size:20px;border:4px solid transparent;box-shadow:0 4px 0 rgba(0,0,0,.08)}
+  .pl.turn{border-color:var(--pc)}
+  .grid{display:grid;gap:clamp(6px,1.4vw,12px);width:min(100%,var(--gw));margin:0 auto}
+  .cardx{aspect-ratio:3/4;perspective:800px;cursor:pointer;border:none;background:none;padding:0}
+  .inner{position:relative;width:100%;height:100%;transition:transform .45s;transform-style:preserve-3d}
+  .cardx.up .inner,.cardx.done .inner{transform:rotateY(180deg)}
+  .face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 5px 0 rgba(0,0,0,.12)}
+  .back{background:radial-gradient(circle at 50% 45%,#ff9cc4 0 30%,transparent 31%),repeating-linear-gradient(45deg,#d95d8f 0 12px,#e8779f 12px 24px);
+        border:5px solid #fff;display:grid;place-items:center}
+  .back span{font-size:clamp(28px,6vw,46px);filter:drop-shadow(0 2px 0 rgba(0,0,0,.2))}
+  .front{transform:rotateY(180deg);background:#fff;border:5px solid #fff;overflow:hidden;display:flex;flex-direction:column}
+  .front img{width:100%;flex:1;object-fit:contain;min-height:0;background:linear-gradient(#e6f6ff,#f3fbe9)}
+  .front b{font-size:clamp(11px,1.9vw,16px);padding:2px 0 3px;color:var(--ink);text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .cardx.done .front{border-color:var(--green);box-shadow:0 0 0 3px var(--green),0 5px 0 rgba(0,0,0,.12)}
+  .cardx.done{animation:popin .4s}
+  #endcard{position:fixed;inset:0;display:none;place-items:center;background:rgba(43,58,85,.35);z-index:20;padding:16px}
+  #endcard.on{display:grid}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🃏 Le Memory des Chevaux</h1>
+  <p class="sub">Retourne les cartes deux par deux et retrouve les chevaux jumeaux !</p>
+  <div class="card"><h2>Combien de cartes ?</h2><div class="opts" id="sizeOpts"></div></div>
+  <div class="card"><h2>Joueurs</h2><div class="opts" id="modeOpts"></div></div>
+  <button class="go" id="startBtn">🐴 On joue !</button>
+  <div class="week" id="best"></div>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="pill" id="pairs">0 / 0</div>
+    <div class="pill" id="moves">0 coup</div>
+  </div>
+  <div class="score2" id="score2"></div>
+  <div class="grid" id="grid"></div>
+  <div class="msg" id="msg"></div>
+</section>
+
+<div id="endcard"><div class="card rescard">
+  <div class="emoji" id="endEmoji">🏆</div><h2 id="endTitle"></h2>
+  <div class="stars" id="endStars"></div>
+  <div class="resline" id="endLine"></div>
+  <div class="row"><button class="go" id="againBtn">🔁 Rejouer</button><button class="go alt" id="menuBtn">🏠 Menu</button></div>
+</div></div>
+
+<script src="../commun/jeux.js"></script>
+<script src="../poney/poney-dessin.js"></script>
+<script>
+(() => {
+  const {$} = J;
+  const store = J.store('memory');
+  const HORSES = [
+    {label:'Caramel',   coat:'caramel',  mane:'blond',     spots:'etoile',      worn:[]},
+    {label:'Neige',     coat:'blanc',    mane:'blanc',     spots:'aucune',      worn:[]},
+    {label:'Réglisse',  coat:'noir',     mane:'noir',      spots:'chaussettes', worn:[]},
+    {label:'Licorne',   coat:'blanc',    mane:'arcenciel', spots:'aucune',      worn:['corne']},
+    {label:'Pégase',    coat:'bleu',     mane:'blanc',     spots:'aucune',      worn:['ailes']},
+    {label:'Princesse', coat:'rose',     mane:'violet',    spots:'aucune',      worn:['couronne']},
+    {label:'Pommelé',   coat:'gris',     mane:'blanc',     spots:'taches',      worn:[]},
+    {label:'Palomino',  coat:'palomino', mane:'blanc',     spots:'etoile',      worn:[]},
+    {label:'Cow-boy',   coat:'marron',   mane:'noir',      spots:'aucune',      worn:['selle']},
+    {label:'Fleur',     coat:'lilas',    mane:'rose',      spots:'aucune',      worn:['fleurs']},
+    {label:'Dodo',      coat:'creme',    mane:'brun',      spots:'chaussettes', worn:['couverture']},
+    {label:'Noisette',  coat:'marron',   mane:'blond',     spots:'taches',      worn:['ruban']}
+  ];
+  const SIZES = {
+    petit: {big:'🐣', label:'12 cartes', sub:'6 paires', pairs:6, cols:4},
+    moyen: {big:'🐴', label:'16 cartes', sub:'8 paires', pairs:8, cols:4},
+    grand: {big:'🦄', label:'24 cartes', sub:'12 paires', pairs:12, cols:6}
+  };
+  const MODES = {solo:{big:'🧒', label:'Tout seul'}, duo:{big:'🧒🧒', label:'À deux', sub:'chacun son tour'}};
+  let size = store.get('size', 'petit'), mode = store.get('mode', 'solo');
+
+  // Dessine chaque cheval une seule fois, en image
+  const pics = HORSES.map(h => {
+    const cv = document.createElement('canvas'); cv.width = 300; cv.height = 280;
+    const ctx = cv.getContext('2d');
+    ctx.fillStyle = '#a7d98a'; ctx.beginPath(); ctx.ellipse(150, 262, 120, 14, 0, 0, 7); ctx.fill();
+    PD.pony(ctx, 138, 262, 1.12, .2, h, {mood: h.label === 'Dodo' ? 'happy' : null});
+    return cv.toDataURL();
+  });
+
+  function renderMenu(){
+    $('sizeOpts').innerHTML = Object.entries(SIZES).map(([k, s]) => `<button class="opt ${size === k ? 'sel' : ''}" data-size="${k}"><span class="big">${s.big}</span>${s.label}<small>${s.sub}</small></button>`).join('');
+    $('modeOpts').innerHTML = Object.entries(MODES).map(([k, m]) => `<button class="opt ${mode === k ? 'sel' : ''}" data-mode="${k}"><span class="big">${m.big}</span>${m.label}${m.sub ? `<small>${m.sub}</small>` : ''}</button>`).join('');
+    const b = store.get('best:' + size, 0);
+    $('best').textContent = b ? `🏅 Meilleur score en ${SIZES[size].label} : ${b} coups` : '';
+  }
+  document.querySelector('#menu').addEventListener('click', e => {
+    const b = e.target.closest('[data-size],[data-mode]'); if (!b) return;
+    if (b.dataset.size){ size = b.dataset.size; store.set('size', size); }
+    if (b.dataset.mode){ mode = b.dataset.mode; store.set('mode', mode); }
+    J.sfx.tick(); renderMenu();
+  });
+
+  let st = null;
+  function start(){
+    const S = SIZES[size];
+    const chosen = J.shuffle(HORSES.map((h, i) => i)).slice(0, S.pairs);
+    const deck = J.shuffle([...chosen, ...chosen]);
+    st = {deck, open: [], found: 0, moves: 0, lock: false, turn: 0, scores: [0, 0], pairs: S.pairs};
+    const g = $('grid');
+    const cols = window.innerWidth < 600 && S.cols === 6 ? 4 : S.cols;
+    g.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+    const rows = Math.ceil(deck.length / cols);
+    // la grille tient dans l'écran
+    const avail = window.innerHeight - 170, cardH = avail / rows - 10;
+    g.style.setProperty('--gw', Math.min(1000, cols * (cardH * .75 + 12)) + 'px');
+    g.innerHTML = deck.map((h, i) => `<button class="cardx" data-i="${i}"><div class="inner"><div class="face back"><span>🐎</span></div><div class="face front"><img src="${pics[h]}" alt=""><b>${HORSES[h].label}</b></div></div></button>`).join('');
+    $('score2').style.display = mode === 'duo' ? '' : 'none';
+    hud(); $('msg').textContent = mode === 'duo' ? 'Joueur 1 commence !' : ''; $('msg').className = 'msg';
+    $('endcard').classList.remove('on');
+    J.show('play');
+  }
+  function hud(){
+    $('pairs').textContent = `🐴 ${st.found} / ${st.pairs}`;
+    $('moves').textContent = `${st.moves} coup${st.moves > 1 ? 's' : ''}`;
+    $('score2').innerHTML = ['Joueur 1', 'Joueur 2'].map((n, i) => `<span class="pl ${st.turn === i ? 'turn' : ''}" style="--pc:${i ? '#3a86ff' : '#ff9f43'}">${i ? '🔵' : '🟠'} ${n} : ${st.scores[i]}</span>`).join('');
+  }
+  $('grid').onclick = e => {
+    const c = e.target.closest('.cardx'); if (!c || !st || st.lock) return;
+    if (c.classList.contains('up') || c.classList.contains('done')) return;
+    c.classList.add('up'); J.tone(600, .05, 'triangle', 0, .06);
+    st.open.push(c);
+    if (st.open.length < 2) return;
+    st.moves++; st.lock = true;
+    const [a, b] = st.open, ha = st.deck[+a.dataset.i], hb = st.deck[+b.dataset.i];
+    if (ha === hb){
+      setTimeout(() => {
+        a.classList.add('done'); b.classList.add('done'); a.classList.remove('up'); b.classList.remove('up');
+        st.found++; st.scores[st.turn]++; J.sfx.good(); J.say(HORSES[ha].label);
+        $('msg').textContent = mode === 'duo' ? `Bravo Joueur ${st.turn + 1} ! Tu rejoues 🎉` : `Bravo, les deux ${HORSES[ha].label} ! 🎉`; $('msg').className = 'msg good';
+        st.open = []; st.lock = false; hud();
+        if (st.found === st.pairs) setTimeout(end, 700);
+      }, 450);
+    } else {
+      setTimeout(() => {
+        a.classList.remove('up'); b.classList.remove('up'); st.open = []; st.lock = false;
+        if (mode === 'duo'){ st.turn = 1 - st.turn; $('msg').textContent = `À toi, Joueur ${st.turn + 1} !`; $('msg').className = 'msg'; }
+        else { $('msg').textContent = ''; }
+        hud();
+      }, 1000);
+    }
+    hud();
+  };
+  function end(){
+    let stars, title, line, emoji;
+    if (mode === 'duo'){
+      const [s1, s2] = st.scores;
+      title = s1 === s2 ? 'Égalité !' : `Joueur ${s1 > s2 ? 1 : 2} gagne !`; emoji = s1 === s2 ? '🤝' : '🏆';
+      line = `Joueur 1 : ${s1} paire${s1 > 1 ? 's' : ''} · Joueur 2 : ${s2} paire${s2 > 1 ? 's' : ''}`; stars = 3;
+    } else {
+      const r = st.moves / st.pairs;
+      stars = r <= 1.6 ? 3 : r <= 2.3 ? 2 : 1;
+      const key = 'best:' + size, best = store.get(key, 0), rec = !best || st.moves < best;
+      if (rec) store.set(key, st.moves);
+      title = rec && best ? 'Nouveau record !' : stars === 3 ? 'Quelle mémoire !' : 'Bravo !'; emoji = stars === 3 ? '🏆' : '🎉';
+      line = `Toutes les paires en ${st.moves} coups` + (best && !rec ? ` (record : ${best})` : '');
+    }
+    $('endEmoji').textContent = emoji; $('endTitle').textContent = title; $('endLine').textContent = line;
+    $('endStars').innerHTML = mode === 'duo' ? '' : [1, 2, 3].map(i => `<span class="${i <= stars ? '' : 'off'}">⭐</span>`).join('');
+    $('endcard').classList.add('on'); J.sfx.win(); J.confetti();
+  }
+  $('againBtn').onclick = start;
+  $('menuBtn').onclick = () => { $('endcard').classList.remove('on'); st = null; renderMenu(); J.show('menu'); };
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = () => { st = null; renderMenu(); J.show('menu'); };
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>

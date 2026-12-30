@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Le Labyrinthe du Poney</title>
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<meta name="theme-color" content="#d9f2c4">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../commun/jeux.css">
+<style>
+  :root{--c:#2f9e44; --bg:linear-gradient(180deg,#d3f9d8 0%,#f4fce3 60%,#fff3bf 100%)}
+  #play{padding:10px;justify-content:flex-start}
+  .board{position:relative;touch-action:none;border-radius:22px;overflow:hidden;box-shadow:0 8px 0 rgba(0,0,0,.12);border:6px solid #8b5a2b;background:#a9e34b}
+  .board canvas{display:block}
+  .pad{display:grid;grid-template-columns:repeat(3,72px);grid-template-rows:repeat(2,64px);gap:8px;margin-top:12px}
+  .pad button{border:none;border-radius:18px;background:#fff;font-size:32px;box-shadow:0 5px 0 #b2d8a0;cursor:pointer}
+  .pad button:active{transform:translateY(4px);box-shadow:0 1px 0 #b2d8a0}
+  .pad .up{grid-column:2;grid-row:1} .pad .left{grid-column:1;grid-row:2} .pad .down{grid-column:2;grid-row:2} .pad .right{grid-column:3;grid-row:2}
+  .help{font-size:17px;color:var(--muted);text-align:center;margin-top:6px}
+  #endcard{position:fixed;inset:0;display:none;place-items:center;background:rgba(43,58,85,.35);z-index:20;padding:16px}
+  #endcard.on{display:grid}
+</style>
+</head>
+<body>
+
+<section id="menu" class="screen on">
+  <a class="back-portal" href="../">◀ Jeux</a>
+  <h1>🌿 Le Labyrinthe du Poney</h1>
+  <p class="sub">Aide le poney à retrouver son écurie 🏠 en ramassant les carottes 🥕 au passage !</p>
+  <div class="card"><h2>Taille du labyrinthe</h2><div class="opts" id="sizeOpts"></div></div>
+  <div class="card"><h2>Mode</h2><div class="opts" id="fogOpts"></div></div>
+  <button class="go" id="startBtn">🐴 C'est parti !</button>
+  <div class="week" id="best"></div>
+</section>
+
+<section id="play" class="screen">
+  <div class="topbar">
+    <button class="quit" id="quitBtn">✕ Menu</button>
+    <div class="pill">🥕 <span id="carrots">0</span> / <span id="carrotsMax">0</span></div>
+    <div class="pill">⏱️ <span id="time">0</span> s</div>
+  </div>
+  <div class="board" id="board"><canvas id="cv"></canvas></div>
+  <div class="help">Glisse ton doigt sur le chemin, ou utilise les flèches</div>
+  <div class="pad" id="pad">
+    <button class="up" data-d="0,-1">⬆️</button><button class="left" data-d="-1,0">⬅️</button><button class="down" data-d="0,1">⬇️</button><button class="right" data-d="1,0">➡️</button>
+  </div>
+</section>
+
+<div id="endcard"><div class="card rescard">
+  <div class="emoji">🏠</div><h2 id="endTitle"></h2>
+  <div class="stars" id="endStars"></div>
+  <div class="resline" id="endLine"></div>
+  <div class="row"><button class="go" id="nextBtn">➡️ Labyrinthe suivant</button><button class="go alt" id="menuBtn">🏠 Menu</button></div>
+</div></div>
+
+<script src="../commun/jeux.js"></script>
+<script>
+(() => {
+  const {$} = J;
+  const store = J.store('laby');
+  const SIZES = {
+    petit: {big:'🐣', label:'Petit', sub:'7 × 7', n:7, carrots:3},
+    moyen: {big:'🐴', label:'Moyen', sub:'11 × 11', n:11, carrots:5},
+    grand: {big:'🦄', label:'Grand', sub:'15 × 15', n:15, carrots:7},
+    geant: {big:'🐉', label:'Géant', sub:'21 × 21', n:21, carrots:9}
+  };
+  const FOG = {jour:{big:'☀️', label:'En plein jour', sub:'on voit tout'}, nuit:{big:'🌙', label:'La nuit', sub:'avec une lanterne'}};
+  let size = store.get('size', 'petit'), fog = store.get('fog', 'jour');
+
+  function renderMenu(){
+    $('sizeOpts').innerHTML = Object.entries(SIZES).map(([k, s]) => `<button class="opt ${size === k ? 'sel' : ''}" data-size="${k}"><span class="big">${s.big}</span>${s.label}<small>${s.sub}</small></button>`).join('');
+    $('fogOpts').innerHTML = Object.entries(FOG).map(([k, s]) => `<button class="opt ${fog === k ? 'sel' : ''}" data-fog="${k}"><span class="big">${s.big}</span>${s.label}<small>${s.sub}</small></button>`).join('');
+    const b = store.get('best:' + size + fog, 0);
+    $('best').textContent = b ? `🏅 Record : ${b} s` : '';
+  }
+  document.querySelector('#menu').addEventListener('click', e => {
+    const b = e.target.closest('[data-size],[data-fog]'); if (!b) return;
+    if (b.dataset.size){ size = b.dataset.size; store.set('size', size); }
+    if (b.dataset.fog){ fog = b.dataset.fog; store.set('fog', fog); }
+    J.sfx.tick(); renderMenu();
+  });
+
+  /* ---------- fabrication du labyrinthe (exploration au hasard) ---------- */
+  // walls[y][x] = {n, e, s, w} : true s'il y a une haie
+  function makeMaze(n){
+    const W = Array.from({length: n}, () => Array.from({length: n}, () => ({n: true, e: true, s: true, w: true})));
+    const seen = Array.from({length: n}, () => Array(n).fill(false));
+    const stack = [[0, 0]]; seen[0][0] = true;
+    const D = [[0, -1, 'n', 's'], [1, 0, 'e', 'w'], [0, 1, 's', 'n'], [-1, 0, 'w', 'e']];
+    while (stack.length){
+      const [x, y] = stack[stack.length - 1];
+      const nb = J.shuffle(D).filter(([dx, dy]) => { const a = x + dx, b = y + dy; return a >= 0 && b >= 0 && a < n && b < n && !seen[b][a]; });
+      if (!nb.length){ stack.pop(); continue; }
+      const [dx, dy, k, o] = nb[0];
+      W[y][x][k] = false; W[y + dy][x + dx][o] = false; seen[y + dy][x + dx] = true; stack.push([x + dx, y + dy]);
+    }
+    // quelques passages en plus pour les grands labyrinthes (moins frustrant)
+    for (let i = 0; i < Math.floor(n * n / 30); i++){
+      const x = J.rnd(0, n - 2), y = J.rnd(0, n - 1);
+      W[y][x].e = false; W[y][x + 1].w = false;
+    }
+    return W;
+  }
+  const deadEnds = (W, n) => { const out = []; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){ const c = W[y][x]; if ([c.n, c.e, c.s, c.w].filter(Boolean).length === 3 && !(x === 0 && y === 0) && !(x === n - 1 && y === n - 1)) out.push([x, y]); } return out; };
+
+  /* ---------- partie ---------- */
+  let st = null, raf = 0, timer = 0;
+  function start(){
+    const S = SIZES[size], n = S.n, W = makeMaze(n);
+    const spots = J.shuffle(deadEnds(W, n));
+    const carrots = spots.slice(0, S.carrots).map(([x, y]) => ({x, y, got: false}));
+    st = {n, W, x: 0, y: 0, dx: 0, dy: 0, carrots, got: 0, trail: new Set(['0,0']), t0: performance.now(), done: false, anim: {x: 0, y: 0}, face: 1};
+    $('carrots').textContent = 0; $('carrotsMax').textContent = carrots.length; $('time').textContent = 0;
+    $('endcard').classList.remove('on');
+    J.show('play'); layout();
+    clearInterval(timer); timer = setInterval(() => { if (st && !st.done) $('time').textContent = Math.floor((performance.now() - st.t0) / 1000); }, 250);
+    cancelAnimationFrame(raf); const loop = () => { draw(); raf = requestAnimationFrame(loop); }; raf = requestAnimationFrame(loop);
+  }
+  let cell = 30, side = 300;
+  function layout(){
+    side = Math.floor(Math.min(window.innerWidth - 32, window.innerHeight - 260, 760));
+    cell = side / st.n;
+    const cv = $('cv'), d = window.devicePixelRatio || 1;
+    cv.style.width = cv.style.height = side + 'px'; cv.width = cv.height = Math.round(side * d);
+    cv.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+  }
+  window.addEventListener('resize', () => st && layout());
+
+  function canGo(x, y, dx, dy){
+    const c = st.W[y][x];
+    if (dx === 1) return !c.e; if (dx === -1) return !c.w; if (dy === 1) return !c.s; if (dy === -1) return !c.n; return false;
+  }
+  function stepTo(dx, dy){
+    if (!st || st.done || !canGo(st.x, st.y, dx, dy)){ return false; }
+    st.x += dx; st.y += dy; if (dx) st.face = dx;
+    st.trail.add(st.x + ',' + st.y);
+    J.tone(500 + Math.random() * 80, .03, 'triangle', 0, .04);
+    const c = st.carrots.find(k => !k.got && k.x === st.x && k.y === st.y);
+    if (c){ c.got = true; st.got++; $('carrots').textContent = st.got; J.sfx.coin(); }
+    if (st.x === st.n - 1 && st.y === st.n - 1) win();
+    return true;
+  }
+  // flèche : avance jusqu'au prochain carrefour
+  function slide(dx, dy){
+    if (!stepTo(dx, dy)) { J.tone(160, .08, 'sawtooth', 0, .05); return; }
+    let guard = 0;
+    const next = () => {
+      if (!st || st.done || guard++ > 60) return;
+      const c = st.W[st.y][st.x], open = [!c.n, !c.e, !c.s, !c.w].filter(Boolean).length;
+      if (open !== 2 || st.carrots.some(k => !k.got && k.x === st.x && k.y === st.y)) return;
+      if (canGo(st.x, st.y, dx, dy)){ stepTo(dx, dy); setTimeout(next, 55); }
+    };
+    setTimeout(next, 55);
+  }
+  $('pad').onclick = e => { const b = e.target.closest('[data-d]'); if (!b) return; const [dx, dy] = b.dataset.d.split(',').map(Number); slide(dx, dy); };
+  window.addEventListener('keydown', e => {
+    if (!st || !$('play').classList.contains('on')) return;
+    const m = {ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0]}[e.key];
+    if (m){ e.preventDefault(); slide(...m); }
+  });
+  // doigt : le poney suit le doigt de case en case
+  let dragging = false;
+  function follow(e){
+    const r = $('cv').getBoundingClientRect();
+    const tx = Math.floor((e.clientX - r.left) / cell), ty = Math.floor((e.clientY - r.top) / cell);
+    if (tx < 0 || ty < 0 || tx >= st.n || ty >= st.n) return;
+    let guard = 0;
+    while ((tx !== st.x || ty !== st.y) && guard++ < 4){
+      const ddx = Math.sign(tx - st.x), ddy = Math.sign(ty - st.y);
+      const first = Math.abs(tx - st.x) >= Math.abs(ty - st.y) ? [ddx, 0] : [0, ddy];
+      const second = first[0] ? [0, ddy] : [ddx, 0];
+      if ((first[0] || first[1]) && stepTo(...first)) continue;
+      if ((second[0] || second[1]) && stepTo(...second)) continue;
+      break;
+    }
+  }
+  $('board').addEventListener('pointerdown', e => { if (!st || st.done) return; dragging = true; follow(e); });
+  window.addEventListener('pointermove', e => { if (dragging && st && !st.done) follow(e); });
+  window.addEventListener('pointerup', () => dragging = false);
+
+  function win(){
+    st.done = true;
+    const secs = Math.max(1, Math.round((performance.now() - st.t0) / 1000));
+    const all = st.got === st.carrots.length;
+    const key = 'best:' + size + fog, best = store.get(key, 0), rec = !best || secs < best;
+    if (rec) store.set(key, secs);
+    const stars = 1 + (all ? 1 : 0) + (rec || secs <= st.n * 3 ? 1 : 0);
+    $('endTitle').textContent = all ? 'Toutes les carottes et la maison !' : 'Le poney est rentré à l\'écurie !';
+    $('endStars').innerHTML = [1, 2, 3].map(i => `<span class="${i <= stars ? '' : 'off'}">⭐</span>`).join('');
+    $('endLine').textContent = `${secs} secondes · ${st.got} / ${st.carrots.length} carottes` + (rec && best ? ' · nouveau record !' : '');
+    setTimeout(() => { $('endcard').classList.add('on'); J.sfx.win(); J.confetti(); }, 400);
+  }
+
+  /* ---------- dessin ---------- */
+  function draw(){
+    if (!st) return;
+    const ctx = $('cv').getContext('2d'), n = st.n, c = cell, t = performance.now() / 1000;
+    // pré
+    ctx.fillStyle = '#b5e48c'; ctx.fillRect(0, 0, side, side);
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){ if ((x + y) % 2){ ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(x * c, y * c, c, c); } }
+    // chemin déjà parcouru
+    ctx.fillStyle = 'rgba(233,196,106,.55)';
+    st.trail.forEach(k => { const [x, y] = k.split(',').map(Number); ctx.beginPath(); ctx.roundRect(x * c + c * .18, y * c + c * .18, c * .64, c * .64, c * .2); ctx.fill(); });
+    // carottes et écurie
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `${c * .62}px serif`;
+    st.carrots.forEach(k => { if (!k.got) ctx.fillText('🥕', k.x * c + c / 2, k.y * c + c / 2 + Math.sin(t * 4 + k.x) * c * .04); });
+    ctx.font = `${c * .78}px serif`; ctx.fillText('🏠', (n - .5) * c, (n - .5) * c);
+    // haies
+    ctx.lineCap = 'round';
+    const hedge = (x1, y1, x2, y2) => { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); };
+    [[Math.max(4, c * .26), '#2b8a3e'], [Math.max(2, c * .14), '#40c057']].forEach(([lw, col]) => {
+      ctx.lineWidth = lw; ctx.strokeStyle = col;
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++){
+        const w = st.W[y][x], X = x * c, Y = y * c;
+        if (w.n) hedge(X, Y, X + c, Y); if (w.w) hedge(X, Y, X, Y + c);
+        if (y === n - 1 && w.s) hedge(X, Y + c, X + c, Y + c); if (x === n - 1 && w.e) hedge(X + c, Y, X + c, Y + c);
+      }
+    });
+    // poney (glisse doucement d'une case à l'autre)
+    st.anim.x += (st.x - st.anim.x) * .35; st.anim.y += (st.y - st.anim.y) * .35;
+    const px = (st.anim.x + .5) * c, py = (st.anim.y + .5) * c;
+    ctx.save(); ctx.translate(px, py); ctx.scale(-st.face, 1); ctx.font = `${c * .8}px serif`; ctx.fillText('🐴', 0, Math.sin(t * 8) * c * .03); ctx.restore();
+    // nuit : seule la lanterne éclaire
+    if (fog === 'nuit' && !st.done){
+      const g = ctx.createRadialGradient(px, py, c * 1.2, px, py, c * 3.4);
+      g.addColorStop(0, 'rgba(10,15,40,0)'); g.addColorStop(1, 'rgba(10,15,40,.96)');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, side, side);
+      ctx.font = `${c * .5}px serif`; ctx.fillText('🏮', px + c * .45, py - c * .45);
+    }
+  }
+
+  $('nextBtn').onclick = start;
+  $('menuBtn').onclick = () => { $('endcard').classList.remove('on'); clearInterval(timer); cancelAnimationFrame(raf); st = null; renderMenu(); J.show('menu'); };
+  $('startBtn').onclick = start;
+  $('quitBtn').onclick = () => { clearInterval(timer); cancelAnimationFrame(raf); st = null; renderMenu(); J.show('menu'); };
+  renderMenu();
+  J.registerSW();
+})();
+</script>
+</body>
+</html>
